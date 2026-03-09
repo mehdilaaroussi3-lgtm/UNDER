@@ -1,0 +1,3820 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Undercover">
+<meta name="theme-color" content="#0d0d1a">
+
+<link rel="apple-touch-icon" href="icon.png">
+<title>Undercover 🕵️</title>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+:root {
+  --bg: #0d0d1a;
+  --card: #161628;
+  --card2: #1e1e35;
+  --border: rgba(255,255,255,0.08);
+  --text: #f0f0ff;
+  --muted: #8888aa;
+  --r: #ff5757;
+  --y: #ffd166;
+  --g: #06d6a0;
+  --b: #4cc9f0;
+  --p: #b5179e;
+  --o: #ff9f1c;
+  --rad: 18px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html, body {
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+}
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  touch-action: pan-y;
+}
+
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 15% 15%, rgba(255,87,87,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 85% 85%, rgba(76,201,240,0.1) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 60% at 50% 50%, rgba(181,23,158,0.07) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* ── SCREENS ── */
+.screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  padding: calc(18px + var(--safe-top)) 20px calc(18px + var(--safe-bottom));
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+}
+.screen.active { display: flex; animation: fadeUp .35s ease; }
+
+/* Scrollable inner zone — only this part scrolls, not the page */
+.scroll-inner {
+  width: 100%;
+  max-width: 420px;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 8px;
+  /* hide scrollbar visually */
+  scrollbar-width: none;
+}
+.scroll-inner::-webkit-scrollbar { display: none; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:translateY(0); } }
+
+/* ── LOGO ── */
+.logo {
+  font-family: 'Fredoka One', cursive;
+  font-size: 3.2rem;
+  background: linear-gradient(135deg, var(--r) 0%, var(--y) 50%, var(--b) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  text-align: center; line-height: 1.1;
+}
+.logo-sub { color: var(--muted); font-size: .8rem; letter-spacing: 3px; text-transform: uppercase; text-align: center; margin-top: 4px; }
+
+/* ── APP TITLE ── */
+.app-title-main {
+  font-family: 'Bungee', cursive;
+  font-size: 2.6rem;
+  line-height: 1;
+  text-align: center;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg, #ff5757 0%, #ffd166 45%, #4cc9f0 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  filter: drop-shadow(0 0 18px rgba(255,87,87,.35));
+}
+.app-title-edition {
+  font-family: 'Bungee', cursive;
+  font-size: .95rem;
+  letter-spacing: 3px;
+  text-align: center;
+  color: var(--y);
+  margin-top: 2px;
+  opacity: .85;
+}
+
+/* ── HOLD REVEAL ── */
+.reveal-screen-wrap {
+  width: 100%; max-width: 400px;
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center;
+}
+
+/* ── SWIPE REVEAL ── */
+.reveal-wrap {
+  width:100%; max-width:400px;
+  display:flex; flex-direction:column; align-items:center;
+  justify-content:center; text-align:center;
+  flex:1; gap:0;
+}
+.rev-progress { font-size:.72rem; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:12px; }
+
+/* Carte swipeable */
+.swipe-card {
+  width:280px; height:360px; border-radius:28px;
+  position:relative; overflow:hidden;
+  touch-action:none; user-select:none; -webkit-user-select:none;
+  cursor:grab; margin:0 auto;
+  box-shadow: 0 12px 40px rgba(0,0,0,.5);
+  flex-shrink:0;
+}
+.swipe-card:active { cursor:grabbing; }
+
+/* Face visible par défaut — couvre toute la carte */
+.swipe-front {
+  position:absolute; inset:0; border-radius:28px;
+  background:linear-gradient(160deg,#1e1e35,#2d1b4e);
+  border:2px solid rgba(255,255,255,.1);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition: transform .22s ease;
+  z-index: 2;
+}
+.swipe-front-avatar { font-size:4.5rem; margin-bottom:8px; }
+.swipe-front-name { font-family:'Bungee',cursive; font-size:1.3rem; color:var(--y); margin-bottom:14px; }
+.swipe-front-hint { color:var(--muted); font-size:.78rem; }
+.swipe-arrow { font-size:1.3rem; margin-top:10px; animation:arrowBounce .8s ease-in-out infinite; }
+@keyframes arrowBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+/* Face mot — toujours derrière, révélée quand le front glisse */
+.swipe-back{
+  position:absolute;
+  inset:0;
+  border-radius:28px;
+  background:linear-gradient(135deg,#4361ee,#4cc9f0);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  box-shadow:0 18px 50px rgba(76,201,240,.35);
+  z-index: 1;
+}
+.swipe-back-word { font-family:'Fredoka One',cursive; font-size:2.8rem; color:#fff; padding:0 16px; text-align:center; line-height:1.1; word-break:break-word; overflow-wrap:break-word; max-width:100%; }
+.swipe-back-word.long { font-size:1.9rem; }
+.swipe-back-word.verylong { font-size:1.4rem; }
+.swipe-back-sub { font-size:.78rem; color:rgba(255,255,255,.7); margin-top:10px; }
+
+/* ── DUEL MODE ── */
+.duel-time-btn {
+  padding: 10px 18px; border-radius: 50px;
+  border: 2px solid rgba(255,255,255,.15);
+  background: var(--card); color: var(--muted);
+  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: .9rem;
+  cursor: pointer; transition: all .2s;
+}
+.duel-time-btn.active {
+  border-color: var(--b); background: rgba(76,201,240,.15); color: var(--b);
+}
+.duel-role-card {
+  flex: 1; border-radius: 18px; padding: 18px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border: 2px solid rgba(255,255,255,.1); background: var(--card);
+}
+.duel-role-card.police { border-color: rgba(76,201,240,.5); background: rgba(76,201,240,.08); }
+.duel-role-card.thief  { border-color: rgba(255,87,87,.5);  background: rgba(255,87,87,.08);  }
+.duel-role-icon  { font-size: 2.4rem; }
+.duel-role-name  { font-family: 'Bungee', cursive; font-size: 1rem; }
+.duel-role-label { font-size: .72rem; color: var(--muted); text-align: center; line-height: 1.4; }
+.duel-score-box  {
+  flex: 1; background: var(--card); border-radius: 14px;
+  padding: 14px 10px; text-align: center;
+  border: 2px solid rgba(255,255,255,.08);
+}
+.duel-score-box.winner { border-color: var(--y); background: rgba(255,209,102,.08); }
+.duel-score-name { font-size: .78rem; color: var(--muted); margin-bottom: 4px; font-weight: 800; }
+.duel-score-pts  { font-family: 'Fredoka One', cursive; font-size: 2.4rem; color: var(--text); }
+/* ── SPY MODE — spy reveal card ── */
+.swipe-back.spy-card {
+  background: linear-gradient(135deg, #0a1628, #1a2744);
+  box-shadow: 0 18px 50px rgba(76,201,240,.35);
+}
+
+.swipe-back.mr-white {
+  background: linear-gradient(135deg, #b00020, #ff1744);
+  box-shadow: 0 18px 50px rgba(255,23,68,.5);
+}
+.mr-white-title {
+  font-family:'Bungee',cursive;
+  font-size:2.2rem;
+  color:#fff;
+  letter-spacing:3px;
+  text-shadow: 0 0 20px rgba(255,255,255,.4);
+}
+.mr-white-sub {
+  font-size:.82rem;
+  color:rgba(255,255,255,.75);
+  margin-top:10px;
+  letter-spacing:1px;
+}
+
+/* ── OPTION TOGGLES ── */
+.option-row {
+  display:flex; align-items:center; justify-content:space-between;
+  background:var(--card); border-radius:14px;
+  padding:14px 18px; margin-bottom:10px;
+  border:1px solid rgba(255,255,255,.07);
+}
+.option-label { font-size:.9rem; color:#fff; line-height:1.4; }
+.option-label span { display:block; font-size:.72rem; color:var(--muted); margin-top:2px; }
+.toggle-switch {
+  width:46px; height:26px; border-radius:13px;
+  background:#333; border:none; cursor:pointer;
+  position:relative; transition:background .2s; flex-shrink:0;
+}
+.toggle-switch.on { background:var(--p); }
+.toggle-switch::after {
+  content:''; position:absolute;
+  width:20px; height:20px; border-radius:50%;
+  background:#fff; top:3px; left:3px;
+  transition:transform .2s;
+}
+.toggle-switch.on::after { transform:translateX(20px); }
+
+/* ── CHAOS badge on answer screen ── */
+.chaos-badge {
+  display:inline-block; background:rgba(255,159,28,.15);
+  border:1px solid rgba(255,159,28,.4);
+  color:var(--o); font-size:.75rem; border-radius:20px;
+  padding:4px 12px; margin-top:6px;
+}
+.mr-white-badge {
+  display:inline-block; background:rgba(176,0,32,.15);
+  border:1px solid rgba(176,0,32,.4);
+  color:#ff5757; font-size:.75rem; border-radius:20px;
+  padding:4px 12px; margin-top:6px;
+}
+  font-size:.7rem; color:var(--muted); margin-top:10px;
+  opacity:0; transition:opacity .3s;
+}
+.swipe-down-hint.visible { opacity:1; }
+
+/* Bouton suivant */
+.swipe-next-btn-wrap { width:100%; max-width:400px; margin-top:18px; }
+
+/* ── FIRST SPEAKER ── */
+.first-speaker-card {
+  background:linear-gradient(135deg,#ff5757,#ff9f1c);
+  border-radius:28px; padding:32px 24px; text-align:center;
+  width:100%; max-width:340px; margin:16px auto;
+  box-shadow:0 10px 40px rgba(255,87,87,.4);
+  animation:popIn .4s cubic-bezier(.175,.885,.32,1.275);
+}
+@keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+.fsp-label { font-size:.72rem; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,.75); margin-bottom:8px; }
+.fsp-avatar { font-size:4rem; margin-bottom:6px; }
+.fsp-name { font-family:'Bungee',cursive; font-size:1.9rem; color:#fff; }
+.fsp-sub { font-size:.82rem; color:rgba(255,255,255,.8); margin-top:6px; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 15px 24px; border-radius: 50px; border: none;
+  font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 1rem;
+  cursor: pointer; width: 100%; max-width: 400px; transition: all .15s; user-select: none;
+}
+.btn:active { transform: scale(.95); }
+.btn-red    { background: linear-gradient(135deg, #ff5757, #ff8f3f); color: #fff; box-shadow: 0 4px 22px rgba(255,87,87,.4); }
+.btn-blue   { background: linear-gradient(135deg, #4361ee, #4cc9f0); color: #fff; box-shadow: 0 4px 22px rgba(76,201,240,.35); }
+.btn-green  { background: linear-gradient(135deg, #06d6a0, #4cc9f0); color: #0d0d1a; box-shadow: 0 4px 22px rgba(6,214,160,.35); }
+.btn-yellow { background: linear-gradient(135deg, #ffd166, #ff9f1c); color: #0d0d1a; box-shadow: 0 4px 22px rgba(255,209,102,.35); }
+.btn-ghost  { background: transparent; border: 2px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { border-color: rgba(255,255,255,.2); color: var(--text); }
+.btn-sm     { padding: 10px 18px; font-size: .88rem; width: auto; }
+.btn:disabled { opacity: .4; cursor: not-allowed; transform: none !important; }
+
+/* ── CARD ── */
+.card { background: var(--card); border-radius: var(--rad); padding: 22px; width: 100%; max-width: 400px; border: 1px solid var(--border); }
+
+/* ── INPUT ── */
+.input-row { display: flex; gap: 10px; margin-bottom: 12px; }
+input[type=text] {
+  flex: 1; background: var(--card2); border: 2px solid var(--border); border-radius: 12px;
+  padding: 13px 16px; color: var(--text); font-family: 'Nunito', sans-serif; font-size: .95rem; outline: none;
+  transition: border-color .2s;
+}
+input[type=text]:focus { border-color: var(--b); }
+input[type=text]::placeholder { color: var(--muted); }
+
+/* ── PLAYER LIST ── */
+.player-list { list-style: none; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 400px; }
+.player-item { display: flex; align-items: center; justify-content: space-between; background: var(--card2); border-radius: 12px; padding: 10px 14px; animation: slideIn .2s ease; }
+@keyframes slideIn { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:translateX(0); } }
+.player-left { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+.player-name { font-weight: 800; font-size: .95rem; }
+.del-btn { background: rgba(255,87,87,.15); border: none; color: var(--r); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: .9rem; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+.del-btn:hover { background: rgba(255,87,87,.3); }
+
+/* ── PACK GRID ── */
+.pack-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-width: 400px; }
+.pack-card {
+  background: var(--card2); border-radius: 14px; padding: 16px 12px; text-align: center;
+  cursor: pointer; border: 2px solid transparent; transition: all .25s; user-select: none;
+  position: relative;
+}
+.pack-card:active { transform: scale(.96); }
+.pack-card.on {
+  border-color: var(--b);
+  background: rgba(76,201,240,.13);
+  box-shadow: 0 0 0 3px rgba(76,201,240,.25), 0 0 18px rgba(76,201,240,.2);
+  transform: scale(1.03);
+}
+.pack-card.on::after {
+  content: '✓';
+  position: absolute; top: 6px; right: 8px;
+  font-size: .75rem; font-weight: 900;
+  color: var(--b);
+  background: rgba(76,201,240,.2);
+  border-radius: 50%; width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  line-height: 18px; text-align: center;
+}
+/* Crazy selected = purple glow */
+.pack-card.crazy-card.on {
+  border-color: var(--r);
+  background: rgba(255,87,87,.12);
+  box-shadow: 0 0 0 3px rgba(255,87,87,.25), 0 0 18px rgba(255,87,87,.2);
+}
+.pack-card.crazy-card.on::after { color: var(--r); background: rgba(255,87,87,.2); }
+.pack-icon { font-size: 2rem; margin-bottom: 6px; }
+.pack-name { font-weight: 800; font-size: .82rem; line-height: 1.2; }
+.pack-count { font-size: .7rem; color: var(--muted); margin-top: 3px; }
+
+/* ── ORDER LIST ── */
+.order-list { list-style: none; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 400px; }
+.order-item { display: flex; align-items: center; gap: 12px; background: var(--card2); border-radius: 14px; padding: 12px 16px; }
+.order-num { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: .85rem; flex-shrink: 0; }
+
+/* ── FLIP CARD ── */
+.flip-wrap { perspective: 1000px; width: 260px; height: 200px; cursor: pointer; margin: 16px auto; }
+.flip-card { width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.4,0,.2,1); border-radius: 22px; position: relative; }
+.flip-card.flipped { transform: rotateY(180deg); }
+.face { position: absolute; inset: 0; border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face-back { background: linear-gradient(135deg, #1e1e35, #2a2a45); border: 2px solid rgba(255,255,255,.1); }
+.face-front { background: linear-gradient(135deg, #4361ee, #4cc9f0); box-shadow: 0 10px 40px rgba(76,201,240,.4); transform: rotateY(180deg); }
+.face-back-icon { font-size: 3.5rem; margin-bottom: 8px; }
+.face-back-hint { color: var(--muted); font-size: .85rem; font-weight: 700; }
+.face-player { font-size: .85rem; font-weight: 700; opacity: .8; margin-bottom: 8px; }
+.face-word { font-family: 'Fredoka One', cursive; font-size: 2.2rem; text-align: center; padding: 0 16px; color: #fff; }
+.face-sub { font-size: .75rem; opacity: .7; margin-top: 8px; color: #fff; }
+
+/* ── TIMER ── */
+.timer-ring { position: relative; width: min(210px, 55vw); height: min(210px, 55vw); margin: 8px auto; }
+.timer-ring svg { transform: rotate(-90deg); display: block; width: 100%; height: 100%; }
+.t-bg { fill: none; stroke: rgba(255,255,255,.07); stroke-width: 9; }
+.t-arc { fill: none; stroke: url(#tg); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.timer-inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.timer-digits { font-family: 'Fredoka One', cursive; font-size: 4.2rem; background: linear-gradient(135deg, var(--y), var(--r)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; }
+.timer-label { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+
+/* ── STEPS ── */
+.steps { display: flex; gap: 5px; margin-bottom: 20px; width: 100%; max-width: 400px; }
+.step { height: 4px; border-radius: 2px; flex: 1; background: var(--border); transition: background .3s; }
+.step.active { background: var(--b); }
+
+/* ── ANSWER CARDS ── */
+.ans-card { border-radius: var(--rad); padding: 20px; text-align: center; margin-bottom: 14px; width: 100%; max-width: 400px; }
+.ans-label { font-size: .72rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.ans-word { font-family: 'Fredoka One', cursive; font-size: 2.8rem; }
+.ans-sub { font-size: .85rem; margin-top: 6px; }
+
+/* ── MISC ── */
+.sp { height: 14px; } .sp2 { height: 24px; } .sp3 { height: 36px; }
+.row { display: flex; gap: 10px; width: 100%; max-width: 400px; }
+.row .btn { flex: 1; }
+.sec-title { font-family: 'Fredoka One', cursive; font-size: 1.5rem; margin-bottom: 4px; align-self: flex-start; max-width: 400px; }
+.sec-sub { color: var(--muted); font-size: .88rem; margin-bottom: 18px; align-self: flex-start; max-width: 400px; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 50px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.sel-count { font-size: .8rem; color: var(--b); font-weight: 800; text-align: right; width: 100%; max-width: 400px; margin-bottom: 8px; min-height: 20px; }
+
+/* ── CONFETTI ── */
+.confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 999; overflow: hidden; }
+.conf { position: absolute; top: -2rem; font-size: 1.6rem; animation: confFall linear forwards; }
+@keyframes confFall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+/* ── SCROLL FIX ── */
+/* scroll-inner defined above with screens */
+
+/* select all btn */
+.select-all-btn { font-size: .78rem; color: var(--b); background: none; border: none; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: 800; text-decoration: underline; align-self: flex-start; padding: 0; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+
+<div class="confetti-wrap" id="confettiWrap"></div>
+
+<!-- ══════════════════════════════════
+     SCREEN : HOME
+══════════════════════════════════ -->
+<div class="screen active" id="s-home">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%">
+    <div style="font-size:5rem;margin-bottom:14px;animation:fadeUp .6s ease">🕵️</div>
+    <div class="app-title-main">UNDERCOVER</div>
+    <div class="app-title-edition">— LAAROUSSI EDITION —</div>
+    <div style="color:var(--muted);font-size:.75rem;letter-spacing:2px;text-transform:uppercase;margin-top:8px">Le jeu des imposteurs</div>
+    <div class="sp3"></div>
+    <button class="btn btn-red" onclick="show('s-players')">🎮 Undercover</button>
+    <div class="sp"></div>
+    <button class="btn" style="background:linear-gradient(135deg,rgba(76,201,240,.2),rgba(76,201,240,.05));border:2px solid rgba(76,201,240,.4);color:var(--b);font-family:'Nunito',sans-serif;font-weight:800;padding:14px 28px;border-radius:50px;cursor:pointer;font-size:1rem;width:100%;max-width:340px" onclick="show('s-spy-setup')">🕵️ Spy Mode</button>
+    <div class="sp"></div>
+    <button class="btn" style="background:linear-gradient(135deg,rgba(255,159,28,.2),rgba(255,159,28,.05));border:2px solid rgba(255,159,28,.4);color:var(--o);font-family:'Nunito',sans-serif;font-weight:800;padding:14px 28px;border-radius:50px;cursor:pointer;font-size:1rem;width:100%;max-width:340px" onclick="show('s-pitchit-setup')">⚡ Pitchit — Fais deviner !</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-rules')">📖 Règles du jeu</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : RULES
+══════════════════════════════════ -->
+<div class="screen" id="s-rules">
+  <div class="scroll-inner">
+    <button class="btn btn-ghost btn-sm" style="align-self:flex-start;margin-bottom:18px" onclick="show('s-home')">← Retour</button>
+    <div class="logo" style="font-size:2rem;text-align:left;align-self:flex-start">📖 Règles</div>
+    <div class="sp2"></div>
+    <div class="card" style="margin-bottom:12px">
+      <b>👥 1. Les joueurs</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Entrez vos prénoms. L'ordre de passage est tiré au sort automatiquement.</p>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <b>🃏 2. Les cartes secrètes</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Chacun voit son mot en secret. <b style="color:var(--text)">Tout le monde a le même mot</b>, sauf <b style="color:var(--r)">un imposteur</b> qui reçoit un mot similaire mais différent.</p>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <b>🤫 3. Personne ne sait</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Ni les civils ni l'imposteur ne savent qui est qui. L'imposteur lui-même ignore son rôle !</p>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <b>💬 4. Discussion (10 min)</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Discutez, posez des questions, essayez de repérer qui parle différemment. Le chrono tourne !</p>
+    </div>
+    <div class="card">
+      <b>🗳️ 5. Vote final</b>
+      <p style="color:var(--muted);margin-top:6px;line-height:1.6">Votez à main levée. Qui est l'imposteur ? Révélez les mots pour savoir !</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : PLAYERS
+══════════════════════════════════ -->
+<div class="screen" id="s-players">
+  <div class="scroll-inner">
+    <div class="steps" id="stepsPlayers">
+      <div class="step active"></div><div class="step"></div><div class="step"></div>
+    </div>
+    <div class="sec-title">👥 Les joueurs</div>
+    <div class="sec-sub">Minimum 3 joueurs · Maximum 12</div>
+    <div class="input-row" style="width:100%;max-width:400px">
+      <input type="text" id="nameInput" placeholder="Prénom du joueur..." maxlength="18">
+      <button class="btn btn-blue btn-sm" onclick="addPlayer()">Ajouter</button>
+    </div>
+    <ul class="player-list" id="playerList"></ul>
+    <div class="sp3"></div>
+    <button class="btn btn-red" id="btnNext1" onclick="show('s-packs')" disabled>Choisir les thèmes →</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">← Accueil</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : PACKS
+══════════════════════════════════ -->
+<div class="screen" id="s-packs">
+  <div class="scroll-inner">
+    <div class="steps">
+      <div class="step active"></div><div class="step active"></div><div class="step"></div>
+    </div>
+    <div class="sec-title">🎴 Thèmes</div>
+    <div class="sec-sub">Choisis un ou plusieurs thèmes</div>
+    <button class="select-all-btn" onclick="selectAllPacks()">Tout sélectionner / désélectionner</button>
+    <div class="sel-count" id="selCount"></div>
+    <div class="pack-grid" id="packGrid"></div>
+    <div class="sp3"></div>
+
+    <!-- OPTIONS DE JEU -->
+    <div style="margin-bottom:18px">
+      <div class="sec-title" style="font-size:1rem;margin-bottom:12px">⚙️ Options de jeu</div>
+      <div class="option-row">
+        <div class="option-label">
+          🩸 Mode <b>Mr White</b>
+          <span>L'imposteur ne reçoit aucun mot</span>
+        </div>
+        <button class="toggle-switch" id="toggleMrWhite" onclick="toggleOption('mrWhite')"></button>
+      </div>
+      <div class="option-row">
+        <div class="option-label">
+          🌀 Mode <b>Chaos</b>
+          <span>L'imposteur reçoit un mot totalement différent</span>
+        </div>
+        <button class="toggle-switch" id="toggleChaos" onclick="toggleOption('chaos')"></button>
+      </div>
+    </div>
+
+    <button class="btn btn-red" id="btnStart" onclick="startGame()" disabled>🎲 Lancer la partie !</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-players')">← Retour</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : ORDER
+══════════════════════════════════ -->
+<div class="screen" id="s-order">
+  <div class="scroll-inner">
+    <div style="font-size:3rem;margin-bottom:8px">🎲</div>
+    <div class="logo" style="font-size:2rem">Ordre de passage</div>
+    <div class="sec-sub" style="text-align:center;align-self:center">Tiré au sort !</div>
+    <ul class="order-list" id="orderList"></ul>
+    <div class="sp3"></div>
+    <button class="btn btn-red" onclick="startReveal()">▶️ Distribuer les cartes</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : REVEAL
+══════════════════════════════════ -->
+<div class="screen" id="s-reveal">
+  <div class="reveal-wrap">
+    <div class="rev-progress" id="revProgress"></div>
+
+    <!-- Carte swipeable -->
+    <div class="swipe-card" id="swipeCard">
+      <!-- Face cachée (avatar + nom) -->
+      <div class="swipe-front" id="swipeFront">
+        <div class="swipe-front-avatar" id="swipeAvatar"></div>
+        <div class="swipe-front-name" id="swipeName"></div>
+        <div class="swipe-front-hint">Swipe vers le haut 👆</div>
+        <div class="swipe-arrow">↑</div>
+      </div>
+      <!-- Face révélée (mot) -->
+      <div class="swipe-back" id="swipeBack">
+        <div class="swipe-back-word" id="swipeWord"></div>
+        <div class="swipe-back-sub" id="swipeSub">📌 Mémorise bien !</div>
+      </div>
+    </div>
+
+    <div class="swipe-down-hint" id="swipeDownHint">↓ Swipe vers le bas pour cacher</div>
+
+    <div class="swipe-next-btn-wrap">
+      <button class="btn btn-green" id="btnNext" onclick="nextReveal()" disabled>
+        Joueur suivant →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : FIRST SPEAKER
+══════════════════════════════════ -->
+<div class="screen" id="s-firstspeaker">
+  <div class="scroll-inner" style="text-align:center;justify-content:center">
+    <div style="font-size:.8rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px">Tous les mots ont été distribués !</div>
+    <div style="font-family:'Fredoka One',cursive;font-size:1.8rem;margin-bottom:4px">Qui commence ? 🎲</div>
+    <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Tirage au sort…</div>
+    <div class="first-speaker-card">
+      <div class="fsp-label">🎤 Commence à parler</div>
+      <div class="fsp-avatar" id="fspAvatar"></div>
+      <div class="fsp-name" id="fspName"></div>
+      <div class="fsp-sub">Décris ton mot sans le dire !</div>
+    </div>
+    <div class="sp2"></div>
+    <button class="btn btn-red" onclick="startTimerScreen()">⏱ Lancer le chrono !</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : TIMER
+══════════════════════════════════ -->
+<div class="screen" id="s-timer">
+  <div class="scroll-inner" style="text-align:center">
+    <div class="logo" style="font-size:2rem">💬 Discussion</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:4px">Trouvez l'imposteur parmi vous !</div>
+
+    <div class="timer-ring">
+      <svg width="210" height="210" viewBox="0 0 210 210">
+        <defs>
+          <linearGradient id="tg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ff5757"/>
+            <stop offset="100%" stop-color="#ffd166"/>
+          </linearGradient>
+        </defs>
+        <circle class="t-bg" cx="105" cy="105" r="92"/>
+        <circle class="t-arc" id="tArc" cx="105" cy="105" r="92"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-digits" id="tDisplay">10:00</div>
+        <div class="timer-label" id="tLabel">En cours…</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-ghost" id="btnPause" onclick="togglePause()">⏸ Pause</button>
+      <button class="btn btn-yellow" onclick="endTimer()">⏹ Terminer</button>
+    </div>
+    <div class="sp2"></div>
+    <div class="card" style="text-align:left">
+      <b style="font-size:.9rem">🕵️ Rappel</b>
+      <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin-top:6px">Discutez et posez-vous des questions. Personne ne sait qui est l'imposteur. À la fin, votez !</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SCREEN : ANSWER
+══════════════════════════════════ -->
+<div class="screen" id="s-answer">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:4rem;margin-bottom:10px">🎭</div>
+    <div class="logo" style="font-size:2rem">Révélation !</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:22px">Voici les mots secrets…</div>
+
+    <div class="ans-card" style="background:rgba(6,214,160,.1);border:2px solid rgba(6,214,160,.3)">
+      <div class="ans-label" style="color:var(--g)">🙂 Mot des civils</div>
+      <div class="ans-word" id="ansCivil"></div>
+    </div>
+
+    <div class="ans-card" style="background:rgba(255,87,87,.1);border:2px solid rgba(255,87,87,.3)">
+      <div class="ans-label" style="color:var(--r)">🕵️ Mot de l'imposteur</div>
+      <div class="ans-word" id="ansImpostor"></div>
+      <div id="ansModeBadge"></div>
+      <div class="ans-sub" style="color:var(--muted)">Reçu par <b id="ansName" style="color:var(--r)"></b></div>
+    </div>
+
+    <div class="sp"></div>
+    <button class="btn btn-red" onclick="show('s-home')">🏠 Menu principal</button>
+    <div class="sp"></div>
+    <button class="btn btn-blue" onclick="replay()">🔄 Rejouer (mêmes joueurs)</button>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════
+     PITCHIT : SETUP<!-- ══════════════════════════════════
+     PITCHIT : SETUP
+══════════════════════════════════ -->
+<div class="screen" id="s-pitchit-setup">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:3.5rem;margin-bottom:10px">⚡</div>
+    <div class="logo" style="font-size:1.9rem;background:linear-gradient(135deg,var(--o),var(--y));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Pitchit</div>
+    <div style="color:var(--muted);font-size:.82rem;margin-bottom:24px">Fais deviner le max de mots en 60 secondes !</div>
+
+    <div style="width:100%;max-width:360px;text-align:left;margin-bottom:18px">
+      <div style="font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Qui fait deviner ?</div>
+      <input id="pitchitName" class="name-input" type="text" placeholder="Prénom…" maxlength="14" autocomplete="off"/>
+    </div>
+
+    <div style="width:100%;max-width:360px;text-align:left;margin-bottom:20px">
+      <div style="font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">⏱ Durée</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="duel-time-btn" data-psec="30" onclick="selectPitchitTime(this)">30s</button>
+        <button class="duel-time-btn active" data-psec="60" onclick="selectPitchitTime(this)">60s</button>
+        <button class="duel-time-btn" data-psec="90" onclick="selectPitchitTime(this)">90s</button>
+        <button class="duel-time-btn" data-psec="120" onclick="selectPitchitTime(this)">120s</button>
+      </div>
+    </div>
+
+    <div style="width:100%;max-width:360px;text-align:left;margin-bottom:28px">
+      <div style="font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">📦 Difficulté</div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="duel-time-btn active" data-pdiff="facile" onclick="selectPitchitDiff(this)">😊 Facile</button>
+        <button class="duel-time-btn" data-pdiff="moyen" onclick="selectPitchitDiff(this)">🔥 Moyen</button>
+        <button class="duel-time-btn" data-pdiff="hard" onclick="selectPitchitDiff(this)">💀 Hard</button>
+      </div>
+    </div>
+
+    <button class="btn" style="background:linear-gradient(135deg,var(--o),var(--y));color:#000;font-weight:800;width:100%;max-width:340px;border:none;padding:16px;border-radius:50px;font-size:1rem;cursor:pointer" onclick="launchPitchit()">⚡ C'est parti !</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">← Retour</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PITCHIT : COUNTDOWN (3-2-1)
+══════════════════════════════════ -->
+<div class="screen" id="s-pitchit-countdown">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px">
+    <div style="color:var(--muted);font-size:.85rem;letter-spacing:2px;text-transform:uppercase" id="pitchitCountdownName"></div>
+    <div style="font-family:'Bungee',cursive;font-size:7rem;line-height:1;background:linear-gradient(135deg,var(--o),var(--y));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text" id="pitchitCountdownNum">3</div>
+    <div style="color:var(--muted);font-size:.9rem">Prépare-toi !</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PITCHIT : GAME
+══════════════════════════════════ -->
+<div class="screen" id="s-pitchit-game">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;padding:8px 0">
+
+    <!-- Timer bar -->
+    <div style="width:100%;max-width:420px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-size:.75rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase" id="pitchitPlayerLabel"></div>
+        <div style="font-family:'Fredoka One',cursive;font-size:1.6rem" id="pitchitTimerNum" style="color:var(--o)">60</div>
+      </div>
+      <div style="width:100%;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden">
+        <div id="pitchitTimerBar" style="height:100%;border-radius:4px;background:linear-gradient(90deg,var(--o),var(--y));transition:width .9s linear;width:100%"></div>
+      </div>
+    </div>
+
+    <!-- Score -->
+    <div style="display:flex;gap:20px;margin-top:4px">
+      <div style="text-align:center">
+        <div style="font-size:.65rem;color:var(--g);letter-spacing:1px;text-transform:uppercase">✅ Trouvés</div>
+        <div style="font-family:'Fredoka One',cursive;font-size:2rem;color:var(--g)" id="pitchitFound">0</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:.65rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase">⏭ Passés</div>
+        <div style="font-family:'Fredoka One',cursive;font-size:2rem;color:var(--muted)" id="pitchitSkipped">0</div>
+      </div>
+    </div>
+
+    <!-- Word card -->
+    <div id="pitchitWordCard" style="width:100%;max-width:380px;background:linear-gradient(135deg,rgba(255,159,28,.18),rgba(255,209,102,.08));border:2px solid rgba(255,159,28,.4);border-radius:24px;padding:32px 20px;text-align:center;position:relative;overflow:hidden">
+      <div style="font-size:.7rem;color:var(--o);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">MOT À FAIRE DEVINER</div>
+      <div id="pitchitWord" style="font-family:'Fredoka One',cursive;font-size:2.6rem;color:#fff;line-height:1.1;word-break:break-word"></div>
+      <div id="pitchitDiffBadge" style="margin-top:10px;font-size:.72rem;color:rgba(255,255,255,.4)"></div>
+    </div>
+
+    <!-- Buttons -->
+    <div style="display:flex;gap:12px;width:100%;max-width:380px">
+      <button onclick="pitchitSkip()" style="flex:1;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.12);color:var(--muted);font-family:'Nunito',sans-serif;font-weight:800;font-size:.95rem;padding:18px 10px;border-radius:20px;cursor:pointer">⏭<br><span style="font-size:.7rem">Passer</span></button>
+      <button onclick="pitchitValidate()" style="flex:2;background:linear-gradient(135deg,var(--g),rgba(6,214,160,.7));border:none;color:#000;font-family:'Nunito',sans-serif;font-weight:900;font-size:1.1rem;padding:18px 10px;border-radius:20px;cursor:pointer">✅<br><span style="font-size:.7rem">Trouvé !</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PITCHIT : RESULT
+══════════════════════════════════ -->
+<div class="screen" id="s-pitchit-result">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:4rem;margin-bottom:6px" id="pitchitResultEmoji">🏆</div>
+    <div class="logo" style="font-size:2rem;background:linear-gradient(135deg,var(--o),var(--y));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text" id="pitchitResultScore"></div>
+    <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px" id="pitchitResultSub"></div>
+
+    <!-- Recap -->
+    <div style="width:100%;max-width:380px;text-align:left">
+      <div id="pitchitFoundList" style="margin-bottom:14px"></div>
+      <div id="pitchitSkippedList"></div>
+    </div>
+
+    <div class="sp"></div>
+    <button class="btn" style="background:linear-gradient(135deg,var(--o),var(--y));color:#000;font-weight:800;width:100%;max-width:340px;border:none;padding:16px;border-radius:50px;font-size:1rem;cursor:pointer" onclick="replayPitchit()">🔄 Rejouer</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SPY MODE : SETUP
+══════════════════════════════════ -->
+<div class="screen" id="s-spy-setup">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:3.5rem;margin-bottom:10px">🕵️</div>
+    <div class="logo" style="font-size:1.9rem;background:linear-gradient(135deg,var(--b),var(--p));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">Spy Mode</div>
+    <div style="color:var(--muted);font-size:.82rem;margin-bottom:24px">Tout le monde connaît le lieu… sauf l'espion</div>
+
+    <div style="width:100%;max-width:360px;text-align:left;margin-bottom:16px">
+      <div style="font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">👥 Joueurs (3–12)</div>
+      <div style="display:flex;gap:8px">
+        <input id="spyNameInput" class="name-input" type="text" placeholder="Prénom…" maxlength="14" autocomplete="off" style="flex:1"/>
+        <button onclick="spyAddPlayer()" style="background:var(--b);border:none;color:#000;font-weight:800;padding:0 18px;border-radius:14px;cursor:pointer;font-size:1.2rem">+</button>
+      </div>
+      <div id="spyPlayerList" style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px"></div>
+    </div>
+
+    <div style="width:100%;max-width:360px;text-align:left;margin-bottom:28px">
+      <div style="font-size:.78rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">🌍 Thème des lieux</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
+        <button class="duel-time-btn active" data-spytheme="all" onclick="selectSpyTheme(this)">🎲 Tous</button>
+        <button class="duel-time-btn" data-spytheme="city" onclick="selectSpyTheme(this)">🏙 Ville</button>
+        <button class="duel-time-btn" data-spytheme="travel" onclick="selectSpyTheme(this)">✈️ Voyage</button>
+        <button class="duel-time-btn" data-spytheme="weird" onclick="selectSpyTheme(this)">🤯 WTF</button>
+        <button class="duel-time-btn" data-spytheme="world" onclick="selectSpyTheme(this)">🌍 Monde</button>
+        <button class="duel-time-btn" data-spytheme="rabat" onclick="selectSpyTheme(this)">🇲🇦 Rabat</button>
+      </div>
+    </div>
+
+    <button class="btn" style="background:linear-gradient(135deg,var(--b),var(--p));color:#fff;border:none;padding:16px;border-radius:50px;font-weight:800;font-size:1rem;width:100%;max-width:340px;cursor:pointer" id="spyStartBtn" onclick="launchSpy()" disabled>🕵️ Lancer Spy Mode</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">← Retour</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SPY MODE : REVEAL (reuses same swipe card)
+══════════════════════════════════ -->
+<div class="screen" id="s-spy-reveal">
+  <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;text-align:center">
+    <div class="rev-progress" id="spyRevProgress">Joueur 1 / 4</div>
+    <div style="width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:0">
+
+      <div class="swipe-card" id="spySwipeCard">
+        <div class="swipe-front" id="spySwipeFront">
+          <div class="swipe-front-avatar" id="spySwipeAvatar"></div>
+          <div class="swipe-front-name" id="spySwipeName"></div>
+          <div class="swipe-front-hint">Swipe vers le haut 👆</div>
+          <div class="swipe-arrow">↑</div>
+        </div>
+        <div class="swipe-back" id="spySwipeBack">
+          <div class="swipe-back-word" id="spySwipeWord"></div>
+          <div class="swipe-back-sub" id="spySwipeSub">📌 Mémorise bien !</div>
+        </div>
+      </div>
+
+      <div class="swipe-next-btn-wrap" style="text-align:center;margin-top:18px">
+        <button class="btn btn-blue" id="spyRevNextBtn" style="display:none" onclick="spyRevNext()">Suivant →</button>
+      </div>
+      <div class="swipe-down-hint" id="spyDownHint">Swipe vers le bas pour cacher 👇</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SPY MODE : DISCUSSION TIMER
+══════════════════════════════════ -->
+<div class="screen" id="s-spy-timer">
+  <div class="scroll-inner" style="text-align:center">
+    <div class="logo" style="font-size:2rem">💬 Discussion</div>
+    <div style="color:var(--muted);font-size:.9rem;margin-bottom:4px">Trouvez l'espion parmi vous !</div>
+
+    <div class="timer-ring">
+      <svg width="210" height="210" viewBox="0 0 210 210">
+        <defs>
+          <linearGradient id="spytg" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#4cc9f0"/>
+            <stop offset="100%" stop-color="#b5179e"/>
+          </linearGradient>
+        </defs>
+        <circle class="t-bg" cx="105" cy="105" r="92"/>
+        <circle class="t-arc" id="spyTimerArc" cx="105" cy="105" r="92"/>
+      </svg>
+      <div class="timer-inner">
+        <div class="timer-digits" id="spyTimerDisplay">10:00</div>
+        <div class="timer-label" id="spyTimerLabel">En cours…</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-ghost" id="spyBtnPause" onclick="spyTogglePause()">⏸ Pause</button>
+      <button class="btn btn-yellow" onclick="spyEndTimer()">⏹ Voter</button>
+    </div>
+    <div class="sp2"></div>
+    <div class="card" style="text-align:left">
+      <b style="font-size:.9rem">🕵️ Rappel</b>
+      <p style="color:var(--muted);font-size:.85rem;line-height:1.6;margin-top:6px">Posez des questions sur le lieu. L'espion ne connaît pas l'endroit — il doit bluffer !</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SPY MODE : VOTE + SPY GUESS
+══════════════════════════════════ -->
+<div class="screen" id="s-spy-vote">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:3rem;margin-bottom:8px">🗳️</div>
+    <div class="logo" style="font-size:1.8rem">Vote !</div>
+    <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Votez à main levée. Qui est l'espion ?</div>
+
+    <div style="background:linear-gradient(135deg,rgba(76,201,240,.1),rgba(181,23,158,.05));border:2px solid rgba(76,201,240,.3);border-radius:16px;padding:16px 20px;width:100%;max-width:360px;margin-bottom:20px">
+      <div style="font-size:.72rem;color:var(--b);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">🕵️ Dernière chance pour l'espion</div>
+      <div style="font-size:.85rem;color:var(--muted);line-height:1.5;margin-bottom:12px">Avant la révélation, l'espion peut tenter de deviner le lieu pour gagner même s'il est démasqué.</div>
+      <div id="spyGuessLocation" style="font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--b);margin-bottom:6px" id="spyGuessHint"></div>
+    </div>
+
+    <div style="display:flex;gap:12px;width:100%;max-width:360px">
+      <button class="btn" style="flex:1;background:rgba(255,87,87,.15);border:2px solid rgba(255,87,87,.3);color:var(--r);padding:16px 10px;border-radius:16px;cursor:pointer" onclick="spyResult(false)">
+        ❌ Mauvais vote<br><span style="font-size:.7rem;opacity:.7">L'espion s'échappe</span>
+      </button>
+      <button class="btn" style="flex:1;background:rgba(6,214,160,.15);border:2px solid rgba(6,214,160,.3);color:var(--g);padding:16px 10px;border-radius:16px;cursor:pointer" onclick="spyResult(true)">
+        ✅ Espion trouvé !<br><span style="font-size:.7rem;opacity:.7">Les joueurs gagnent</span>
+      </button>
+    </div>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     SPY MODE : RESULT
+══════════════════════════════════ -->
+<div class="screen" id="s-spy-result">
+  <div class="scroll-inner" style="text-align:center">
+    <div style="font-size:4rem;margin-bottom:8px" id="spyResultEmoji">🏆</div>
+    <div class="logo" style="font-size:2rem" id="spyResultTitle"></div>
+    <div style="color:var(--muted);font-size:.88rem;margin-bottom:20px;line-height:1.6" id="spyResultDesc"></div>
+
+    <div style="display:flex;gap:10px;width:100%;max-width:360px;margin-bottom:16px">
+      <div style="flex:1;background:rgba(76,201,240,.1);border:2px solid rgba(76,201,240,.3);border-radius:16px;padding:16px 10px">
+        <div style="font-size:.65rem;color:var(--b);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">📍 Le lieu secret</div>
+        <div style="font-family:'Fredoka One',cursive;font-size:1.5rem" id="spyRevLocation"></div>
+      </div>
+      <div style="flex:1;background:rgba(255,87,87,.1);border:2px solid rgba(255,87,87,.3);border-radius:16px;padding:16px 10px">
+        <div style="font-size:.65rem;color:var(--r);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px">🕵️ L'espion</div>
+        <div style="font-family:'Fredoka One',cursive;font-size:1.5rem" id="spyRevSpy"></div>
+      </div>
+    </div>
+
+    <button class="btn" style="background:linear-gradient(135deg,var(--b),var(--p));color:#fff;border:none;padding:16px;border-radius:50px;font-weight:800;font-size:1rem;width:100%;max-width:340px;cursor:pointer" onclick="spyReplay()">🔄 Rejouer</button>
+    <div class="sp"></div>
+    <button class="btn btn-ghost" onclick="show('s-home')">🏠 Menu</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// WORD PACKS — 15 thèmes, ~25 paires chacun
+// ═══════════════════════════════════════════════
+const PACKS = {
+
+  // ── RÈGLE : les deux mots doivent être connus d'un ado de 16 ans sans effort.
+  // ── Même univers, mais pas la paire évidente. L'imposteur ne doit PAS pouvoir deviner l'autre mot.
+
+  fruits_legumes: {
+    name: "Fruits & Légumes",
+    icon: "🍓",
+    adult: false,
+    pairs: [
+      ["Fraise", "Cerise"],
+      ["Pastèque", "Melon"],
+      ["Pêche", "Abricot"],
+      ["Mangue", "Ananas"],
+      ["Banane", "Kiwi"],
+      ["Citron", "Orange"],
+      ["Pomme", "Poire"],
+      ["Raisin", "Figue"],
+      ["Myrtille", "Groseille"],
+      ["Noix de coco", "Litchi"],
+      ["Carotte", "Betterave"],
+      ["Courgette", "Aubergine"],
+      ["Poivron", "Piment"],
+      ["Tomate", "Concombre"],
+      ["Oignon", "Ail"],
+      ["Pomme de terre", "Patate douce"],
+      ["Brocoli", "Épinards"],
+      ["Maïs", "Petit pois"],
+      ["Haricot vert", "Lentille"],
+      ["Avocat", "Artichaut"],
+      ["Noisette", "Amande"],
+      ["Orange", "Pamplemousse"],
+      ["Framboise", "Mûre"],
+      ["Prune", "Cerise"],
+      ["Champignon", "Truffe"],
+      ["Poireau", "Céleri"],
+      ["Navet", "Radis"],
+      ["Châtaigne", "Noix"],
+    ]
+  },
+
+  plats: {
+    name: "Nourriture & Plats",
+    icon: "🍕",
+    adult: false,
+    pairs: [
+      ["Pizza", "Tarte flambée"],
+      ["Burger", "Kebab"],
+      ["Sushi", "Nem"],
+      ["Ramen", "Soupe de nouilles"],
+      ["Crêpe", "Gaufre"],
+      ["Fondue", "Raclette"],
+      ["Lasagnes", "Moussaka"],
+      ["Paella", "Risotto"],
+      ["Croissant", "Pain au chocolat"],
+      ["Tiramisu", "Cheesecake"],
+      ["Macaron", "Éclair"],
+      ["Brownie", "Cookie"],
+      ["Camembert", "Roquefort"],
+      ["Saumon fumé", "Jambon cru"],
+      ["Foie gras", "Terrine"],
+      ["Tacos", "Burrito"],
+      ["Quiche", "Gratin"],
+      ["Crème brûlée", "Flan"],
+      ["Spaghetti", "Tagliatelle"],
+      ["Couscous", "Tajine"],
+      ["Churros", "Beignet"],
+      ["Croque-monsieur", "Panini"],
+      ["Salade niçoise", "Salade César"],
+      ["Soupe à l'oignon", "Pot-au-feu"],
+      ["Tarte aux pommes", "Clafoutis"],
+      ["Mousse au chocolat", "Île flottante"],
+      ["Nuggets", "Fish fingers"],
+      ["Hot-dog", "Merguez grillée"],
+      ["Brioche", "Pain de mie"],
+      ["Tartare", "Carpaccio"],
+    ]
+  },
+
+  boissons: {
+    name: "Boissons",
+    icon: "☕",
+    adult: false,
+    pairs: [
+      ["Café", "Thé"],
+      ["Cappuccino", "Latte"],
+      ["Chocolat chaud", "Lait chaud"],
+      ["Coca-Cola", "Pepsi"],
+      ["Jus d'orange", "Jus de pomme"],
+      ["Milkshake", "Smoothie"],
+      ["Eau gazeuse", "Eau plate"],
+      ["Citronnade", "Ice tea"],
+      ["Sirop de menthe", "Grenadine"],
+      ["Limonade", "Soda citron"],
+      ["Menthe à l'eau", "Diabolo fraise"],
+      ["Thé glacé", "Café glacé"],
+      ["Jus de pêche", "Jus de raisin"],
+      ["Expresso", "Café allongé"],
+      ["Lait", "Lait de soja"],
+      ["Orangina", "Schweppes"],
+      ["Red Bull", "Monster"],
+      ["Bière sans alcool", "Cidre doux"],
+    ]
+  },
+
+  animaux: {
+    name: "Animaux",
+    icon: "🦁",
+    adult: false,
+    pairs: [
+      ["Lion", "Tigre"],
+      ["Loup", "Renard"],
+      ["Dauphin", "Requin"],
+      ["Aigle", "Faucon"],
+      ["Éléphant", "Hippopotame"],
+      ["Gorille", "Chimpanzé"],
+      ["Léopard", "Guépard"],
+      ["Crocodile", "Alligator"],
+      ["Cobra", "Python"],
+      ["Baleine", "Orque"],
+      ["Pieuvre", "Calmar"],
+      ["Abeille", "Guêpe"],
+      ["Papillon", "Libellule"],
+      ["Grenouille", "Crapaud"],
+      ["Chameau", "Dromadaire"],
+      ["Zèbre", "Girafe"],
+      ["Pingouin", "Phoque"],
+      ["Ours", "Sanglier"],
+      ["Canard", "Oie"],
+      ["Mouton", "Chèvre"],
+      ["Cheval", "Âne"],
+      ["Perroquet", "Perruche"],
+      ["Hibou", "Vautour"],
+      ["Fourmi", "Moustique"],
+      ["Requin", "Raie"],
+      ["Saumon", "Thon"],
+      ["Lièvre", "Écureuil"],
+      ["Paon", "Toucan"],
+      ["Vache", "Buffle"],
+      ["Méduse", "Étoile de mer"],
+    ]
+  },
+
+  sport: {
+    name: "Sport",
+    icon: "⚽",
+    adult: false,
+    pairs: [
+      ["Football", "Rugby"],
+      ["Tennis", "Badminton"],
+      ["Boxe", "Karaté"],
+      ["Judo", "Lutte"],
+      ["Natation", "Plongeon"],
+      ["Ski", "Snowboard"],
+      ["Basket", "Handball"],
+      ["Volley", "Beach-volley"],
+      ["Golf", "Pétanque"],
+      ["Sprint", "Marathon"],
+      ["Vélo", "Triathlon"],
+      ["Surf", "Wakeboard"],
+      ["Patinage", "Curling"],
+      ["Baseball", "Cricket"],
+      ["Formule 1", "Moto GP"],
+      ["Ping-pong", "Squash"],
+      ["Musculation", "CrossFit"],
+      ["Skate", "BMX"],
+      ["Taekwondo", "MMA"],
+      ["Voile", "Kayak"],
+      ["Luge", "Bobsleigh"],
+      ["Hockey sur glace", "Hockey sur gazon"],
+      ["Aviron", "Canoë"],
+      ["Parachutisme", "Deltaplane"],
+      ["Escrime", "Tir à l'arc"],
+      ["Biathlon", "Ski de fond"],
+      ["Football américain", "Lacrosse"],
+      ["Polo", "Équitation"],
+      ["Fléchettes", "Billard"],
+      ["Escalade", "Alpinisme"],
+    ]
+  },
+
+  cinema: {
+    name: "Cinéma & Séries",
+    icon: "🎬",
+    adult: false,
+    pairs: [
+      ["Batman", "Spider-Man"],
+      ["Joker", "Thanos"],
+      ["Harry Potter", "Frodon"],
+      ["Dumbledore", "Gandalf"],
+      ["James Bond", "Ethan Hunt"],
+      ["Sherlock Holmes", "Hercule Poirot"],
+      ["Iron Man", "Thor"],
+      ["Dark Vador", "Palpatine"],
+      ["Indiana Jones", "Lara Croft"],
+      ["Jack Sparrow", "Barbe-Noire"],
+      ["Simba", "Bambi"],
+      ["Woody", "Buzz l'Éclair"],
+      ["Walter White", "Tony Soprano"],
+      ["Jon Snow", "Tyrion Lannister"],
+      ["Dexter", "Hannibal Lecter"],
+      ["Breaking Bad", "Narcos"],
+      ["Stranger Things", "Dark"],
+      ["Game of Thrones", "The Witcher"],
+      ["Marvel", "DC"],
+      ["Pixar", "DreamWorks"],
+      ["Netflix", "Disney+"],
+      ["Acteur", "Réalisateur"],
+      ["Dessin animé", "Anime"],
+      ["Film d'horreur", "Film de guerre"],
+      ["La Casa de Papel", "Squid Game"],
+      ["Friends", "How I Met Your Mother"],
+      ["Titanic", "Avatar"],
+      ["Shrek", "Donkey"],
+      ["Elsa", "Raiponce"],
+      ["Dracula", "Frankenstein"],
+    ]
+  },
+
+  manga_jeux: {
+    name: "Manga & Jeux vidéo",
+    icon: "🎮",
+    adult: false,
+    pairs: [
+      ["Naruto", "Sasuke"],
+      ["Goku", "Freezer"],
+      ["Luffy", "Shanks"],
+      ["Light Yagami", "L"],
+      ["Eren", "Levi"],
+      ["Tanjiro", "Rengoku"],
+      ["Edward Elric", "Roy Mustang"],
+      ["Ichigo", "Aizen"],
+      ["Gojo", "Sukuna"],
+      ["Killua", "Gon"],
+      ["Mario", "Bowser"],
+      ["Link", "Ganondorf"],
+      ["Pikachu", "Mewtwo"],
+      ["Sonic", "Shadow"],
+      ["Lara Croft", "Nathan Drake"],
+      ["Kratos", "Zeus"],
+      ["Arthur Morgan", "Dutch"],
+      ["Joel", "Ellie"],
+      ["Geralt", "Ciri"],
+      ["Minecraft", "Roblox"],
+      ["Fortnite", "Warzone"],
+      ["League of Legends", "Dota 2"],
+      ["Counter-Strike", "Valorant"],
+      ["FIFA", "NBA 2K"],
+      ["GTA", "Red Dead Redemption"],
+      ["Dark Souls", "Sekiro"],
+      ["Pokémon", "Digimon"],
+      ["Street Fighter", "Tekken"],
+      ["Among Us", "Fall Guys"],
+      ["PlayStation", "Xbox"],
+    ]
+  },
+
+  musique: {
+    name: "Musique",
+    icon: "🎵",
+    adult: false,
+    pairs: [
+      ["Guitare", "Basse"],
+      ["Piano", "Orgue"],
+      ["Violon", "Violoncelle"],
+      ["Trompette", "Saxophone"],
+      ["Batterie", "Djembé"],
+      ["Rap", "R&B"],
+      ["Rock", "Metal"],
+      ["Jazz", "Blues"],
+      ["Pop", "Soul"],
+      ["Électro", "Techno"],
+      ["Reggae", "Afrobeat"],
+      ["Hip-hop", "Trap"],
+      ["Concert", "Festival"],
+      ["Album", "Mixtape"],
+      ["Clip vidéo", "Concert live"],
+      ["Michael Jackson", "Prince"],
+      ["The Beatles", "The Rolling Stones"],
+      ["Eminem", "Jay-Z"],
+      ["Beyoncé", "Rihanna"],
+      ["Adele", "Amy Winehouse"],
+      ["Taylor Swift", "Ariana Grande"],
+      ["Bob Marley", "Peter Tosh"],
+      ["Stromae", "Angèle"],
+      ["Jul", "SCH"],
+      ["Nekfeu", "Orelsan"],
+      ["DJ", "Beatmaker"],
+      ["Vinyle", "Cassette"],
+      ["Karaoké", "Battle de rap"],
+      ["Refrain", "Couplet"],
+      ["Autotune", "Vocodeur"],
+    ]
+  },
+
+  voyage: {
+    name: "Voyage & Lieux",
+    icon: "✈️",
+    adult: false,
+    pairs: [
+      ["Plage", "Montagne"],
+      ["Hôtel", "Camping"],
+      ["Avion", "Train"],
+      ["Valise", "Sac à dos"],
+      ["Safari", "Croisière"],
+      ["Désert", "Jungle"],
+      ["Tokyo", "Bangkok"],
+      ["New York", "Los Angeles"],
+      ["Paris", "Rome"],
+      ["Barcelone", "Lisbonne"],
+      ["Dubaï", "Singapour"],
+      ["Bali", "Maldives"],
+      ["Islande", "Norvège"],
+      ["Maroc", "Tunisie"],
+      ["Mexique", "Brésil"],
+      ["Japon", "Corée du Sud"],
+      ["Taxi", "Tuk-tuk"],
+      ["Plongée", "Snorkeling"],
+      ["Tour Eiffel", "Colisée"],
+      ["Pyramides", "Machu Picchu"],
+      ["Musée", "Monument"],
+      ["Hôtel de luxe", "Auberge de jeunesse"],
+      ["Road trip", "Croisière"],
+      ["Guide touristique", "Routard"],
+      ["Jet lag", "Mal des transports"],
+      ["Passeport", "Visa"],
+      ["Réservation", "Last minute"],
+      ["Souvenir", "Carte postale"],
+      ["Airbnb", "Couchsurfing"],
+      ["Grèce", "Italie"],
+    ]
+  },
+
+  metiers: {
+    name: "Métiers",
+    icon: "👷",
+    adult: false,
+    pairs: [
+      ["Médecin", "Pharmacien"],
+      ["Chirurgien", "Urgentiste"],
+      ["Dentiste", "Kiné"],
+      ["Avocat", "Juge"],
+      ["Policier", "Pompier"],
+      ["Architecte", "Maçon"],
+      ["Électricien", "Plombier"],
+      ["Boulanger", "Pâtissier"],
+      ["Cuisinier", "Serveur"],
+      ["Professeur", "Éducateur"],
+      ["Journaliste", "Photographe"],
+      ["Acteur", "Danseur"],
+      ["Chanteur", "Musicien"],
+      ["Écrivain", "Poète"],
+      ["Pilote", "Hôtesse de l'air"],
+      ["Astronaute", "Scientifique"],
+      ["Informaticien", "Graphiste"],
+      ["Comptable", "Banquier"],
+      ["Boucher", "Charcutier"],
+      ["Coiffeur", "Esthéticienne"],
+      ["Soldat", "Gendarme"],
+      ["Vétérinaire", "Garde forestier"],
+      ["Magicien", "Acrobate"],
+      ["Menuisier", "Charpentier"],
+      ["Pompier", "Secouriste"],
+      ["Chauffeur de taxi", "Livreur"],
+      ["Coach sportif", "Maître-nageur"],
+      ["Fleuriste", "Jardinier"],
+      ["Détective", "Agent secret"],
+      ["Cuisinier de rue", "Traiteur"],
+    ]
+  },
+
+  nature: {
+    name: "Nature & Météo",
+    icon: "🌿",
+    adult: false,
+    pairs: [
+      ["Volcan", "Tremblement de terre"],
+      ["Tornade", "Cyclone"],
+      ["Orage", "Grêle"],
+      ["Arc-en-ciel", "Aurore boréale"],
+      ["Désert", "Forêt tropicale"],
+      ["Montagne", "Colline"],
+      ["Lac", "Rivière"],
+      ["Mer", "Océan"],
+      ["Cascade", "Geyser"],
+      ["Sécheresse", "Inondation"],
+      ["Neige", "Verglas"],
+      ["Foudre", "Tonnerre"],
+      ["Canicule", "Vague de froid"],
+      ["Brouillard", "Brume"],
+      ["Tempête", "Bourrasque"],
+      ["Avalanche", "Glissement de terrain"],
+      ["Tsunami", "Raz-de-marée"],
+      ["Marée haute", "Marée basse"],
+      ["Falaise", "Grotte"],
+      ["Jungle", "Savane"],
+      ["Arctique", "Antarctique"],
+      ["Rose", "Tournesol"],
+      ["Cactus", "Bambou"],
+      ["Chêne", "Sapin"],
+      ["Printemps", "Automne"],
+      ["Givre", "Gelée"],
+      ["Soleil couchant", "Lever du soleil"],
+      ["Île tropicale", "Atoll"],
+    ]
+  },
+
+  corps_sante: {
+    name: "Corps humain",
+    icon: "💪",
+    adult: false,
+    pairs: [
+      ["Bras", "Mollet"],
+      ["Genou", "Coude"],
+      ["Épaule", "Cheville"],
+      ["Front", "Menton"],
+      ["Lèvre", "Joue"],
+      ["Pouce", "Auriculaire"],
+      ["Talon", "Rotule"],
+      ["Cœur", "Cerveau"],
+      ["Poumon", "Foie"],
+      ["Estomac", "Intestin"],
+      ["Os", "Muscle"],
+      ["Peau", "Ongles"],
+      ["Dent", "Gencive"],
+      ["Œil", "Oreille"],
+      ["Nez", "Langue"],
+      ["Nuque", "Tempe"],
+      ["Tibia", "Cheville"],
+      ["Poignet", "Avant-bras"],
+      ["Hanche", "Bassin"],
+      ["Côte", "Sternum"],
+    ]
+  },
+
+  sante: {
+    name: "Santé & Maladies",
+    icon: "🤒",
+    adult: false,
+    pairs: [
+      ["Grippe", "Angine"],
+      ["Rhume", "Bronchite"],
+      ["Migraine", "Vertiges"],
+      ["Fracture", "Entorse"],
+      ["Allergie", "Intolérance alimentaire"],
+      ["Stress", "Burn-out"],
+      ["Vaccin", "Antibiotique"],
+      ["Scanner", "Radio"],
+      ["Urgences", "Bloc opératoire"],
+      ["Régime", "Jeûne"],
+      ["Cardio", "Musculation"],
+      ["Pansement", "Plâtre"],
+      ["Opération", "Convalescence"],
+      ["Tension artérielle", "Glycémie"],
+      ["Dépression", "Anxiété"],
+      ["Infarctus", "AVC"],
+      ["Diabète", "Hypertension"],
+      ["Appendicite", "Péritonite"],
+      ["Varicelle", "Rougeole"],
+      ["Asthme", "Allergie respiratoire"],
+      ["Insomnie", "Fatigue chronique"],
+      ["Brûlure", "Coupure"],
+      ["Piqûre", "Morsure"],
+      ["Nausée", "Vomissement"],
+      ["Fièvre", "Frissons"],
+    ]
+  },
+
+  technologie: {
+    name: "Technologie",
+    icon: "💻",
+    adult: false,
+    pairs: [
+      ["iPhone", "Samsung Galaxy"],
+      ["MacBook", "PC portable"],
+      ["Instagram", "TikTok"],
+      ["WhatsApp", "Telegram"],
+      ["Snapchat", "BeReal"],
+      ["YouTube", "Twitch"],
+      ["Netflix", "Disney+"],
+      ["Google", "DuckDuckGo"],
+      ["Wifi", "Bluetooth"],
+      ["Chargeur", "Batterie externe"],
+      ["Drone", "Robot"],
+      ["Mot de passe", "Empreinte digitale"],
+      ["Virus informatique", "Piratage"],
+      ["Bug", "Mise à jour"],
+      ["Appli mobile", "Site web"],
+      ["Selfie", "Portrait"],
+      ["Réalité virtuelle", "Réalité augmentée"],
+      ["Intelligence artificielle", "Algorithme"],
+      ["Téléchargement", "Streaming"],
+      ["SMS", "Mail"],
+      ["Visioconférence", "Appel téléphonique"],
+      ["Smartwatch", "Bracelet connecté"],
+      ["Enceinte connectée", "Assistant vocal"],
+      ["Code QR", "Code-barres"],
+      ["Cloud", "Clé USB"],
+      ["Clavier", "Souris"],
+      ["Écran tactile", "Stylet"],
+      ["Notification", "Alerte"],
+      ["Abonnement", "Achat unique"],
+      ["Publicité ciblée", "Spam"],
+    ]
+  },
+
+  histoire: {
+    name: "Histoire & Géo",
+    icon: "🌍",
+    adult: false,
+    pairs: [
+      ["Napoléon", "Jules César"],
+      ["Cléopâtre", "Néfertiti"],
+      ["Gengis Khan", "Attila"],
+      ["Charlemagne", "Louis XIV"],
+      ["Churchill", "De Gaulle"],
+      ["Einstein", "Newton"],
+      ["Léonard de Vinci", "Michel-Ange"],
+      ["Picasso", "Salvador Dali"],
+      ["Victor Hugo", "Molière"],
+      ["Révolution française", "Révolution russe"],
+      ["Première Guerre mondiale", "Guerre du Vietnam"],
+      ["Guerre froide", "Guerre d'Algérie"],
+      ["Empire romain", "Empire ottoman"],
+      ["Mayas", "Incas"],
+      ["Athènes", "Sparte"],
+      ["Moscou", "Berlin"],
+      ["New York", "Los Angeles"],
+      ["Himalaya", "Andes"],
+      ["Amazone", "Nil"],
+      ["Atlantique", "Pacifique"],
+      ["Démocratie", "Dictature"],
+      ["Chevalier", "Samouraï"],
+      ["Pharaon", "Empereur"],
+      ["Cathédrale", "Mosquée"],
+      ["Traité de paix", "Armistice"],
+      ["Colonie", "Indépendance"],
+      ["Révolution industrielle", "Révolution numérique"],
+      ["Pyramides d'Égypte", "Mur de Chine"],
+      ["Pékin", "Shanghai"],
+      ["Le Caire", "Casablanca"],
+    ]
+  },
+
+  maison: {
+    name: "Maison & Vie quotidienne",
+    icon: "🏠",
+    adult: false,
+    pairs: [
+      ["Canapé", "Fauteuil"],
+      ["Lit", "Hamac"],
+      ["Réfrigérateur", "Congélateur"],
+      ["Micro-ondes", "Four"],
+      ["Lave-vaisselle", "Lave-linge"],
+      ["Douche", "Baignoire"],
+      ["Cheminée", "Radiateur"],
+      ["Jardin", "Balcon"],
+      ["Piscine", "Jacuzzi"],
+      ["Barbecue", "Plancha"],
+      ["Lampe de chevet", "Lampadaire"],
+      ["Miroir", "Tableau"],
+      ["Plante verte", "Bouquet de fleurs"],
+      ["Tapis", "Parquet"],
+      ["Rideau", "Store"],
+      ["Cafetière", "Bouilloire"],
+      ["Aspirateur", "Balai"],
+      ["Clé", "Digicode"],
+      ["Grenier", "Cave"],
+      ["Escalier", "Ascenseur"],
+      ["Garage", "Abri de jardin"],
+      ["Dressing", "Placard"],
+      ["Voisin", "Gardien d'immeuble"],
+      ["Loyer", "Crédit immobilier"],
+      ["Propriétaire", "Locataire"],
+      ["Fenêtre", "Velux"],
+      ["Portail", "Interphone"],
+      ["Cuisine ouverte", "Cuisine fermée"],
+      ["Boîte aux lettres", "Sonnette"],
+      ["Salon", "Salle à manger"],
+    ]
+  },
+
+  mode: {
+    name: "Mode & Beauté",
+    icon: "👗",
+    adult: false,
+    pairs: [
+      ["T-shirt", "Polo"],
+      ["Jean", "Jogging"],
+      ["Hoodie", "Bomber"],
+      ["Veste", "Blazer"],
+      ["Manteau", "Trench"],
+      ["Robe", "Combinaison"],
+      ["Jupe", "Short"],
+      ["Sneakers", "Mocassins"],
+      ["Bottes", "Bottines"],
+      ["Sandales", "Tongs"],
+      ["Casquette", "Bonnet"],
+      ["Écharpe", "Foulard"],
+      ["Sac à main", "Sac à dos"],
+      ["Montre", "Bracelet"],
+      ["Boucles d'oreilles", "Collier"],
+      ["Rouge à lèvres", "Gloss"],
+      ["Mascara", "Eye-liner"],
+      ["Parfum fleuri", "Parfum boisé"],
+      ["Vernis à ongles", "Faux ongles"],
+      ["Coiffeur", "Barbier"],
+      ["Teinture", "Balayage"],
+      ["Lunettes de soleil", "Lunettes de vue"],
+      ["Maillot de bain", "Bikini"],
+      ["Costume", "Smoking"],
+      ["Pyjama", "Nuisette"],
+      ["Vêtements vintage", "Vêtements de marque"],
+      ["Look décontracté", "Look habillé"],
+      ["Fond de teint", "BB crème"],
+      ["Gommage visage", "Masque beauté"],
+      ["Ceinture", "Bretelles"],
+    ]
+  },
+
+  ecole: {
+    name: "École & Études",
+    icon: "📚",
+    adult: false,
+    pairs: [
+      ["Maths", "Philo"],
+      ["Physique", "Chimie"],
+      ["Histoire", "Géographie"],
+      ["Français", "Littérature"],
+      ["Anglais", "Espagnol"],
+      ["Brevet", "Bac"],
+      ["Lycée", "Université"],
+      ["Stage", "Alternance"],
+      ["Exposé oral", "Devoir maison"],
+      ["Examen", "Contrôle surprise"],
+      ["Bibliothèque", "Salle de cours"],
+      ["Cantine", "Cafétéria"],
+      ["Récré", "Pause entre cours"],
+      ["Bonne note", "Mention"],
+      ["Concours", "Dossier de candidature"],
+      ["Diplôme", "Certificat"],
+      ["Punition", "Colle"],
+      ["Redoubler", "Sauter une classe"],
+      ["Cours particulier", "Tutorat"],
+      ["Rentrée", "Grandes vacances"],
+      ["Interro", "Devoir sur table"],
+      ["Cartable", "Sac de sport"],
+      ["Récitation", "Dictée"],
+      ["Travail de groupe", "Solo"],
+      ["Licence", "Master"],
+      ["Concours", "Admission sur dossier"],
+      ["Fac de droit", "Fac de médecine"],
+      ["Grande école", "Université publique"],
+      ["Bourse d'études", "Prêt étudiant"],
+      ["Erasmus", "Stage à l'étranger"],
+    ]
+  },
+
+  transports: {
+    name: "Transports",
+    icon: "🚗",
+    adult: false,
+    pairs: [
+      ["Voiture électrique", "Voiture à essence"],
+      ["SUV", "Citadine"],
+      ["Moto", "Scooter"],
+      ["Vélo", "Trottinette électrique"],
+      ["Bus", "Métro"],
+      ["Tram", "RER"],
+      ["TGV", "Avion low-cost"],
+      ["Taxi", "VTC"],
+      ["Ferry", "Bateau à voile"],
+      ["Covoiturage", "Location de voiture"],
+      ["Embouteillage", "Déviation"],
+      ["Parking", "Garage"],
+      ["Péage", "Zone gratuite"],
+      ["Autoroute", "Route de campagne"],
+      ["Casque de moto", "Casque de vélo"],
+      ["Permis B", "Permis moto"],
+      ["Hélicoptère", "Avion de tourisme"],
+      ["Skate", "Roller"],
+      ["Jet ski", "Hors-bord"],
+      ["Montgolfière", "Parachute"],
+      ["Téléphérique", "Funiculaire"],
+      ["Ambulance", "Voiture de pompier"],
+      ["GPS", "Radar"],
+      ["Frein", "Accélérateur"],
+      ["Pneu crevé", "Panne sèche"],
+      ["Boîte manuelle", "Boîte automatique"],
+      ["Station essence", "Borne de recharge"],
+      ["Contrôle technique", "Vidange"],
+      ["Tracteur", "Moissonneuse"],
+      ["Sous-marin", "Porte-avions"],
+    ]
+  },
+
+  animaux_compagnie: {
+    name: "Animaux de compagnie",
+    icon: "🐶",
+    adult: false,
+    pairs: [
+      ["Labrador", "Golden Retriever"],
+      ["Berger Allemand", "Malinois"],
+      ["Husky", "Akita"],
+      ["Chihuahua", "Yorkshire"],
+      ["Bulldog", "Carlin"],
+      ["Dalmatien", "Beagle"],
+      ["Caniche", "Bichon"],
+      ["Rottweiler", "Doberman"],
+      ["Chat Persan", "Chat Siamois"],
+      ["Maine Coon", "Ragdoll"],
+      ["Lapin nain", "Cochon d'Inde"],
+      ["Hamster", "Gerbille"],
+      ["Perroquet", "Perruche"],
+      ["Canari", "Mésange"],
+      ["Tortue", "Gecko"],
+      ["Poisson rouge", "Betta"],
+      ["Croquettes", "Pâtée"],
+      ["Laisse", "Harnais"],
+      ["Griffoir", "Arbre à chat"],
+      ["Litière", "Tapis absorbant"],
+      ["Vétérinaire", "Toiletteur"],
+      ["Stérilisation", "Vermifuge"],
+      ["Adoption en refuge", "Élevage"],
+      ["Panier", "Cage de transport"],
+      ["Gamelle", "Fontaine à eau"],
+    ]
+  },
+
+  loisirs: {
+    name: "Loisirs & Hobbies",
+    icon: "🎭",
+    adult: false,
+    pairs: [
+      ["Lecture", "Écriture"],
+      ["Dessin", "Peinture"],
+      ["Photo", "Vidéo"],
+      ["Jardinage", "Bricolage"],
+      ["Cuisine", "Pâtisserie"],
+      ["Couture", "Tricot"],
+      ["Escalade", "Randonnée"],
+      ["Plongée", "Snorkeling"],
+      ["Yoga", "Pilates"],
+      ["Danse", "Zumba"],
+      ["Jeu de société", "Jeu de rôle"],
+      ["Échecs", "Dames"],
+      ["Poker", "Belote"],
+      ["Puzzle", "Maquette"],
+      ["Chant", "Guitare"],
+      ["Cinéma", "Théâtre"],
+      ["Escape game", "Laser game"],
+      ["Paintball", "Karting"],
+      ["Pêche", "Chasse"],
+      ["Origami", "Calligraphie"],
+      ["Astronomie", "Météo amateur"],
+      ["Collection de timbres", "Collection de pièces"],
+      ["Concerts", "Festivals de musique"],
+      ["Surf", "Planche à voile"],
+    ]
+  },
+
+  pop_culture: {
+    name: "Pop Culture",
+    icon: "🌟",
+    adult: false,
+    pairs: [
+      ["TikTok", "Instagram Reels"],
+      ["Influenceur", "Youtubeur"],
+      ["Mème", "GIF animé"],
+      ["Viral", "Tendance"],
+      ["Podcast", "Radio en ligne"],
+      ["Streamer", "Youtubeur gaming"],
+      ["K-pop", "J-pop"],
+      ["BTS", "Blackpink"],
+      ["Taylor Swift", "Beyoncé"],
+      ["Marvel", "DC"],
+      ["Star Wars", "Star Trek"],
+      ["Harry Potter", "Game of Thrones"],
+      ["Disney", "Pixar"],
+      ["Fanart", "Cosplay"],
+      ["Convention", "Salon gaming"],
+      ["Edition limitée", "Collector"],
+      ["Reboot", "Remake"],
+      ["Easter egg dans un film", "Référence cachée"],
+      ["Spin-off", "Préquelle"],
+      ["Bande-son culte", "Générique mémorable"],
+    ]
+  },
+
+  fetes: {
+    name: "Fêtes & Célébrations",
+    icon: "🎉",
+    adult: false,
+    pairs: [
+      ["Anniversaire", "Crémaillère"],
+      ["Mariage", "Fiançailles"],
+      ["Noël", "Aïd el-Fitr"],
+      ["Réveillon du 31", "Fête nationale"],
+      ["Halloween", "Carnaval"],
+      ["Diwali", "Hanoukka"],
+      ["Nouvel An chinois", "Fête du Têt"],
+      ["Fête des mères", "Fête des grands-pères"],
+      ["Saint-Valentin", "Fête des amis"],
+      ["Remise de diplôme", "Pot de départ"],
+      ["Soirée déguisée", "Soirée surprise"],
+      ["Repas de famille", "Barbecue entre amis"],
+      ["Apéro", "Cocktail"],
+      ["Feu d'artifice", "Feu de camp"],
+      ["Gâteau d'anniversaire", "Bûche de Noël"],
+      ["Guirlandes", "Ballons"],
+      ["Confettis", "Serpentins"],
+      ["Champagne", "Jus de pomme pétillant"],
+      ["Piñata", "Chasse aux œufs"],
+      ["Photo de groupe", "Selfie de fête"],
+    ]
+  },
+
+  personnages: {
+    name: "Personnages célèbres",
+    icon: "🦸",
+    adult: false,
+    pairs: [
+      ["Superman", "Flash"],
+      ["Spider-Man", "Daredevil"],
+      ["Iron Man", "War Machine"],
+      ["Thor", "Loki"],
+      ["Hulk", "Abomination"],
+      ["Black Panther", "Killmonger"],
+      ["Thanos", "Dark Vador"],
+      ["Gandalf", "Dumbledore"],
+      ["Frodon", "Bilbo"],
+      ["Aragorn", "Legolas"],
+      ["Daenerys", "Cersei"],
+      ["Sherlock", "Watson"],
+      ["Simba", "Mufasa"],
+      ["Shrek", "Donkey"],
+      ["Elsa", "Raiponce"],
+      ["Astérix", "Obélix"],
+      ["Tintin", "Milou"],
+      ["Zorro", "Robin des Bois"],
+      ["Dracula", "Frankenstein"],
+      ["Batman", "Robin"],
+    ]
+  },
+
+  jeux: {
+    name: "Jeux de société",
+    icon: "🎲",
+    adult: false,
+    pairs: [
+      ["Monopoly", "Cluedo"],
+      ["Scrabble", "Pictionary"],
+      ["Uno", "Dobble"],
+      ["Jungle Speed", "Time's Up"],
+      ["Trivial Pursuit", "Qui est-ce ?"],
+      ["Dixit", "Codenames"],
+      ["Catan", "Risk"],
+      ["Puissance 4", "Bataille navale"],
+      ["Jenga", "Mikado"],
+      ["Échecs", "Dames"],
+      ["Poker", "Blackjack"],
+      ["Belote", "Coinche"],
+      ["Jeu de l'oie", "Petits chevaux"],
+      ["Escape game", "Murder party"],
+      ["Cache-cache", "1-2-3 soleil"],
+      ["Lego", "Playmobil"],
+      ["Puzzle 500 pièces", "Puzzle 2000 pièces"],
+      ["Jeu de cartes", "Jeu de dés"],
+      ["Tournoi de ping-pong", "Tournoi de fléchettes"],
+      ["Jeu vidéo en solo", "Jeu vidéo en multijoueur"],
+    ]
+  },
+
+  sportifs: {
+    name: "Sportifs célèbres",
+    icon: "🏆",
+    adult: false,
+    pairs: [
+      ["Ronaldo", "Messi"],
+      ["Mbappé", "Neymar"],
+      ["Zidane", "Ronaldinho"],
+      ["LeBron James", "Michael Jordan"],
+      ["Serena Williams", "Venus Williams"],
+      ["Federer", "Nadal"],
+      ["Djokovic", "Murray"],
+      ["Usain Bolt", "Carl Lewis"],
+      ["Mike Tyson", "Mohamed Ali"],
+      ["Tiger Woods", "Phil Mickelson"],
+      ["Lewis Hamilton", "Michael Schumacher"],
+      ["Kobe Bryant", "Shaquille O'Neal"],
+      ["Pelé", "Maradona"],
+      ["Simone Biles", "Nadia Comaneci"],
+      ["Tony Hawk", "Shaun White"],
+      ["Valentino Rossi", "Marc Márquez"],
+      ["Phelps", "Ian Thorpe"],
+      ["Jesse Owens", "Haile Gebrselassie"],
+      ["Roger Bannister", "Eliud Kipchoge"],
+      ["Zinedine Zidane", "Thierry Henry"],
+    ]
+  },
+
+  sciences: {
+    name: "Sciences",
+    icon: "🔬",
+    adult: false,
+    pairs: [
+      ["Gravité", "Magnétisme"],
+      ["Atome", "Molécule"],
+      ["ADN", "Cellule"],
+      ["Virus", "Bactérie"],
+      ["Évolution", "Sélection naturelle"],
+      ["Photosynthèse", "Respiration"],
+      ["Comète", "Météorite"],
+      ["Trou noir", "Étoile"],
+      ["Galaxie", "Nébuleuse"],
+      ["Acide", "Base"],
+      ["Explosion", "Combustion"],
+      ["Condensation", "Évaporation"],
+      ["Fossile", "Dinosaure"],
+      ["Homo sapiens", "Neandertal"],
+      ["Astronomie", "Météorologie"],
+      ["Addition", "Soustraction"],
+      ["Fraction", "Décimal"],
+      ["Équation", "Formule mathématique"],
+      ["Laser", "Rayon X"],
+      ["Onde sonore", "Onde lumineuse"],
+      ["Inertie", "Friction"],
+      ["Cristal", "Minéral"],
+      ["Cro-Magnon", "Neandertal"],
+      ["Géologie", "Paléontologie"],
+      ["Physique quantique", "Relativité"],
+    ]
+  },
+
+  famille: {
+    name: "Famille & Relations",
+    icon: "👨‍👩‍👧",
+    adult: false,
+    pairs: [
+      ["Mère", "Marraine"],
+      ["Père", "Parrain"],
+      ["Frère", "Cousin"],
+      ["Sœur", "Cousine"],
+      ["Grand-père", "Grand-oncle"],
+      ["Grand-mère", "Grand-tante"],
+      ["Neveu", "Filleul"],
+      ["Beau-père", "Beau-frère"],
+      ["Belle-mère", "Belle-sœur"],
+      ["Aîné de la famille", "Benjamin"],
+      ["Famille nombreuse", "Famille recomposée"],
+      ["Meilleur ami", "Ami de longue date"],
+      ["Voisin", "Collègue"],
+      ["Petit ami", "Fiancé"],
+      ["Marié", "Pacsé"],
+      ["Séparé", "Divorcé"],
+      ["Célibataire", "En couple"],
+      ["Dispute de famille", "Réconciliation"],
+      ["Dîner de famille", "Réunion de famille"],
+      ["Jumeaux", "Triplés"],
+    ]
+  },
+
+  émotions: {
+    name: "Émotions",
+    icon: "😊",
+    adult: false,
+    pairs: [
+      ["Joie", "Soulagement"],
+      ["Tristesse", "Déception"],
+      ["Colère", "Frustration"],
+      ["Peur", "Panique"],
+      ["Jalousie", "Envie"],
+      ["Honte", "Embarras"],
+      ["Fierté", "Satisfaction"],
+      ["Ennui", "Lassitude"],
+      ["Excitation", "Nervosité"],
+      ["Curiosité", "Fascination"],
+      ["Courage", "Témérité"],
+      ["Nostalgie", "Regret"],
+      ["Gratitude", "Reconnaissance"],
+      ["Méfiance", "Paranoïa"],
+      ["Indifférence", "Froideur"],
+      ["Enthousiasme", "Motivation"],
+      ["Anxiété", "Stress"],
+      ["Sérénité", "Bien-être"],
+      ["Surprise", "Stupéfaction"],
+      ["Amour", "Attachement"],
+    ]
+  },
+
+  objets: {
+    name: "Objets du quotidien",
+    icon: "🎒",
+    adult: false,
+    pairs: [
+      ["Stylo", "Crayon"],
+      ["Clés", "Badge d'accès"],
+      ["Portefeuille", "Porte-monnaie"],
+      ["Lunettes", "Lentilles"],
+      ["Montre", "Réveil"],
+      ["Parapluie", "Imperméable"],
+      ["Bouteille d'eau", "Thermos"],
+      ["Brosse à dents", "Fil dentaire"],
+      ["Savon", "Gel douche"],
+      ["Déodorant", "Parfum"],
+      ["Peigne", "Brosse à cheveux"],
+      ["Écouteurs", "Casque audio"],
+      ["Chargeur", "Batterie externe"],
+      ["Livre papier", "Liseuse"],
+      ["Post-it", "Marque-page"],
+      ["Clé USB", "Disque dur externe"],
+      ["Lampe de bureau", "Lampe torche"],
+      ["Sac poubelle", "Bac de recyclage"],
+      ["Agenda papier", "Calendrier mural"],
+      ["Enveloppe", "Colis"],
+    ]
+  },
+
+  nourriture_sucrée: {
+    name: "Sucreries & Desserts",
+    icon: "🍰",
+    adult: false,
+    pairs: [
+      ["Chocolat au lait", "Chocolat noir"],
+      ["Bonbon gummy", "Bonbon acide"],
+      ["Caramel", "Nougat"],
+      ["Sucette", "Chewing-gum"],
+      ["Réglisse", "Guimauve"],
+      ["Pain d'épices", "Spéculoos"],
+      ["Crêpe Nutella", "Gaufre confiture"],
+      ["Glace vanille", "Glace fraise"],
+      ["Sorbet citron", "Sorbet mangue"],
+      ["Tarte aux fraises", "Tarte au citron"],
+      ["Fondant au chocolat", "Moelleux"],
+      ["Mille-feuille", "Paris-Brest"],
+      ["Beignet", "Donut"],
+      ["Churros", "Oreillettes"],
+      ["Macaron", "Financier"],
+      ["Choux à la crème", "Religieuse"],
+      ["Îles flottantes", "Riz au lait"],
+      ["Flan pâtissier", "Clafoutis"],
+      ["Brioche perdue", "Pain perdu"],
+      ["Barbe à papa", "Pomme d'amour"],
+    ]
+  },
+
+  cuisine_monde: {
+    name: "Cuisine du monde",
+    icon: "🌮",
+    adult: false,
+    pairs: [
+      ["Sushi", "Dim sum"],
+      ["Tacos mexicain", "Burrito"],
+      ["Curry indien", "Tajine marocain"],
+      ["Ramen japonais", "Pho vietnamien"],
+      ["Pizza napolitaine", "Pasta carbonara"],
+      ["Paella espagnole", "Gazpacho"],
+      ["Moussaka grecque", "Souvlaki"],
+      ["Kebab turc", "Shawarma libanais"],
+      ["Falafel", "Houmous"],
+      ["Gyoza japonais", "Wonton chinois"],
+      ["Bibimbap coréen", "Pad thaï"],
+      ["Ceviche péruvien", "Empanada"],
+      ["Churros", "Beignets de foire"],
+      ["Croissant parisien", "Bretzel allemand"],
+      ["Fish and chips", "Pie anglaise"],
+      ["Cassoulet", "Petit salé"],
+      ["Bouillabaisse", "Soupe à l'oignon"],
+      ["Crêpe bretonne", "Quiche lorraine"],
+      ["Fondue savoyarde", "Tartiflette"],
+      ["Jerk chicken jamaïcain", "Mafé africain"],
+    ]
+  },
+
+  médecine: {
+    name: "Médecine",
+    icon: "🏥",
+    adult: false,
+    pairs: [
+      ["Médecin généraliste", "Pédiatre"],
+      ["Chirurgien", "Anesthésiste"],
+      ["Cardiologue", "Pneumologue"],
+      ["Neurologue", "Psychiatre"],
+      ["Dermatologue", "Rhumatologue"],
+      ["Ophtalmologue", "ORL"],
+      ["Dentiste", "Orthodontiste"],
+      ["Kiné", "Ostéopathe"],
+      ["Urgences", "SAMU"],
+      ["Hôpital public", "Clinique privée"],
+      ["Opération", "Intervention chirurgicale"],
+      ["Anesthésie générale", "Anesthésie locale"],
+      ["Bloc opératoire", "Salle de réveil"],
+      ["Greffe d'organe", "Transfusion sanguine"],
+      ["Chimiothérapie", "Radiothérapie"],
+      ["IRM", "Scanner"],
+      ["Radio", "Échographie"],
+      ["Prise de sang", "Analyse d'urine"],
+      ["Tension artérielle", "Électrocardiogramme"],
+      ["Vaccin", "Rappel de vaccin"],
+      ["Antibiotique", "Anti-inflammatoire"],
+      ["Antidouleur", "Morphine"],
+      ["Ordonnance", "Consultation"],
+      ["Pharmacie", "Pharmacien"],
+      ["Comprimé", "Gélule"],
+      ["Sirop", "Spray nasal"],
+      ["Pansement", "Suture"],
+      ["Plâtre", "Attelle"],
+      ["Béquilles", "Fauteuil roulant"],
+      ["Perfusion", "Cathéter"],
+      ["Dialyse", "Greffe de rein"],
+      ["Prothèse de hanche", "Prothèse de genou"],
+      ["Diabète de type 1", "Diabète de type 2"],
+      ["Infarctus", "AVC"],
+      ["Cancer du sein", "Cancer du poumon"],
+      ["Appendicite", "Péritonite"],
+      ["Pneumonie", "Bronchite"],
+      ["Méningite", "Encéphalite"],
+      ["Dépression", "Anxiété généralisée"],
+      ["Insomnie", "Apnée du sommeil"],
+      ["Alzheimer", "Parkinson"],
+      ["Fracture ouverte", "Fracture fermée"],
+      ["Entorse", "Luxation"],
+      ["Hernie discale", "Sciatique"],
+      ["Allergie aux abeilles", "Allergie aux noix"],
+      ["Asthme", "Bronchite chronique"],
+      ["Gastro-entérite", "Intoxication alimentaire"],
+      ["Varicelle", "Rougeole"],
+      ["Angine bactérienne", "Angine virale"],
+      ["Otite", "Sinusite"],
+    ]
+  },
+
+  crazy: {
+    name: "Crazy",
+    icon: "🤪",
+    adult: false,
+    crazy: true,
+    pairs: [
+      ["Trump","Carotte"],
+      ["Messi","Chèvre"],
+      ["Ronaldo","Statue"],
+      ["Elon Musk","Fusée"],
+      ["Zuckerberg","Robot"],
+      ["Jeff Bezos","Colis"],
+      ["Kanye West","Micro"],
+      ["Drake","Larme"],
+      ["Snoop Dogg","Fumée"],
+      ["Kim Kardashian","Selfie"],
+      ["Omar Sy","Maltesers"],
+      ["Mr Bean","Silence"],
+      ["Johnny Depp","Pirate"],
+      ["Leonardo DiCaprio","Titanic"],
+      ["Dwayne Johnson","Rocher"],
+      ["Vin Diesel","Muscle"],
+      ["Jack Sparrow","Rhum"],
+      ["Batman","Chauve-souris"],
+      ["Superman","Slip"],
+      ["Spider-Man","Araignée"],
+      ["Naruto","Ramen"],
+      ["Goku","Nuage"],
+      ["Saitama","Chauve"],
+      ["Luffy","Chapeau"],
+      ["Pikachu","Électricité"],
+      ["Mario","Champignon"],
+      ["Sonic","Vitesse"],
+      ["Kratos","Barbe"],
+      ["Link","Épée"],
+      ["Zelda","Princesse"],
+      ["Mbappé","Vitesse"],
+      ["Haaland","Viking"],
+      ["Zlatan","Ego"],
+      ["Mike Tyson","Oreille"],
+      ["LeBron","Panier"],
+      ["Jordan","Air"],
+      ["Usain Bolt","Éclair"],
+      ["Michael Phelps","Poisson"],
+      ["Tiger Woods","Golf"],
+      ["Chat","Internet"],
+      ["Chien","Loyauté"],
+      ["Lion","Couronne"],
+      ["Panda","Bambou"],
+      ["Koala","Sieste"],
+      ["Ours","Miel"],
+      ["Aigle","Liberté"],
+      ["Dauphin","Sourire"],
+      ["Requin","Film"],
+      ["Tigre","Rayures"],
+      ["Pizza","Italie"],
+      ["Burger","Amérique"],
+      ["Sushi","Japon"],
+      ["Couscous","Vendredi"],
+      ["Tacos","Mexique"],
+      ["Croissant","France"],
+      ["Baguette","Paris"],
+      ["Nutella","Cuillère"],
+      ["Kebab","Nuit"],
+      ["Ramen","Bol"],
+      ["TikTok","Danse"],
+      ["Instagram","Filtre"],
+      ["Twitter","Drama"],
+      ["YouTube","Algorithme"],
+      ["Netflix","Binge"],
+      ["Google","Recherche"],
+      ["Wikipedia","Devoirs"],
+      ["Reddit","Forum"],
+      ["Discord","Gamer"],
+      ["Twitch","Stream"],
+      ["Prof","Tableau"],
+      ["Dentiste","Douleur"],
+      ["Policier","Sirène"],
+      ["Médecin","Stéthoscope"],
+      ["Avocat","Procès"],
+      ["Chef","Couteau"],
+      ["Pilote","Avion"],
+      ["Astronaute","Espace"],
+      ["Pompier","Échelle"],
+      ["Plombier","Clé"],
+      ["Lamborghini","Bruit"],
+      ["Ferrari","Rouge"],
+      ["Tesla","Silence"],
+      ["BMW","Clignotant"],
+      ["Bugatti","Million"],
+      ["Rolls Royce","Luxe"],
+      ["Yacht","Champagne"],
+      ["Jet privé","Millionnaire"],
+      ["Trottinette","Paris"],
+      ["Taxi","Klaxon"],
+      ["Zombie","Cerveau"],
+      ["Vampire","Sang"],
+      ["Alien","OVNI"],
+      ["Robot","IA"],
+      ["Pirate","Trésor"],
+      ["Ninja","Silence"],
+      ["Chevalier","Armure"],
+      ["Magicien","Lapin"],
+      ["Dragon","Feu"],
+      ["Fantôme","Boo"],
+      ["Trump","Hamburger"],
+      ["Trump","Perruque"],
+      ["Macron","Horloge"],
+      ["Poutine","Ours brun"],
+      ["Kim Jong-un","Missile nucléaire"],
+      ["Biden","Escalier roulant"],
+      ["Elon Musk","Tesla"],
+      ["Elon Musk","Mars"],
+      ["Zuckerberg","Métavers"],
+      ["Jeff Bezos","Carton Amazon"],
+      ["Messi","GOAT"],
+      ["Ronaldo","Abdos"],
+      ["Mbappé","Turbine"],
+      ["Haaland","Terminator"],
+      ["Zlatan","Ego géant"],
+      ["Neymar","Plongeon"],
+      ["Tyson","Morsure"],
+      ["LeBron","Dunk"],
+      ["Jordan","Air Jordan"],
+      ["Bolt","Foudre"],
+      ["Naruto","Ramen chaud"],
+      ["Goku","Kamehameha"],
+      ["Saitama","Supermarché"],
+      ["Luffy","Stretch"],
+      ["Pikachu","Tonnerre"],
+      ["Mario","Tuyau"],
+      ["Luigi","Fantôme vert"],
+      ["Link","Bouclier"],
+      ["Kratos","Colère divine"],
+      ["Zelda","Temple ancien"],
+      ["Batman","Batmobile"],
+      ["Superman","Krypton"],
+      ["Spiderman","Toile collante"],
+      ["Iron Man","Réacteur"],
+      ["Thor","Orage"],
+      ["Hulk","Colère verte"],
+      ["Thanos","Pierre infinie"],
+      ["Joker","Rire fou"],
+      ["Deadpool","Blague noire"],
+      ["Wolverine","Adamantium"],
+      ["Chat","Clavier"],
+      ["Chien","Biscuit"],
+      ["Lion","Rugissement"],
+      ["Panda","Bambou géant"],
+      ["Koala","Eucalyptus"],
+      ["Ours","Griffes"],
+      ["Aigle","Montagne"],
+      ["Dauphin","Vague"],
+      ["Requin","Dents"],
+      ["Tigre","Jungle"],
+      ["Pizza","Fromage coulant"],
+      ["Burger","Steak"],
+      ["Sushi","Wasabi"],
+      ["Couscous","Semoule"],
+      ["Tacos","Guacamole"],
+      ["Croissant","Beurre"],
+      ["Baguette","Croûte"],
+      ["Nutella","Pot géant"],
+      ["Kebab","Sauce blanche"],
+      ["Ramen","Baguettes"],
+      ["TikTok","Scroll"],
+      ["Instagram","Influenceur"],
+      ["Twitter","Tempête"],
+      ["YouTube","Miniature"],
+      ["Netflix","Popcorn"],
+      ["Google","Page blanche"],
+      ["Wikipedia","Citation"],
+      ["Reddit","Meme"],
+      ["Discord","Micro"],
+      ["Twitch","Donation"],
+      ["Prof","Craie"],
+      ["Dentiste","Foreuse"],
+      ["Policier","Gyrophare"],
+      ["Médecin","Urgence"],
+      ["Avocat","Costume noir"],
+      ["Chef cuisinier","Couteau japonais"],
+      ["Pilote","Cockpit"],
+      ["Astronaute","Gravité zéro"],
+      ["Pompier","Casque rouge"],
+      ["Plombier","Tuyau cassé"],
+      ["Ferrari","Circuit"],
+      ["Tesla","Autopilot"],
+      ["BMW","Autoroute"],
+      ["Bugatti","Hypercar"],
+      ["Lamborghini","Hurlement"],
+      ["Rolls Royce","Majordome"],
+      ["Yacht","Caviar"],
+      ["Jet privé","Champagne"],
+      ["Trottinette","Trottoir"],
+      ["Taxi","Compteur"],
+      ["Zombie","Apocalypse"],
+      ["Vampire","Crocs"],
+      ["Alien","Crop circle"],
+      ["Robot","Circuit"],
+      ["Pirate","Cache œil"],
+      ["Ninja","Shuriken"],
+      ["Chevalier","Épée rouillée"],
+      ["Magicien","Tour de carte"],
+      ["Dragon","Volcan"],
+      ["Fantôme","Chaîne"],
+      ["Banane","Peau glissante"],
+      ["Patate","Frite"],
+      ["Fromage","Odeur"],
+      ["Lait","Moustache"],
+      ["Chocolat","Fondant"],
+      ["Bonbon","Dentiste"],
+      ["Popcorn","Cinéma"],
+      ["Glace","Cornet"],
+      ["Gaufre","Sucre glace"],
+      ["Crêpe","Nutella"],
+      ["Téléphone","Chargeur"],
+      ["Ordinateur","Clavier"],
+      ["Télévision","Télécommande"],
+      ["Caméra","Flash"],
+      ["Drone","Hélice"],
+      ["Casque","Musique"],
+      ["Manette","Joystick"],
+      ["Console","Gamer"],
+      ["Routeur","WiFi"],
+      ["Satellite","Orbital"],
+      ["Montagne","Neige"],
+      ["Désert","Mirage"],
+      ["Océan","Tempête"],
+      ["Volcan","Lave"],
+      ["Forêt","Brume"],
+      ["Jungle","Liane"],
+      ["Savane","Zèbre"],
+      ["Glacier","Crevasse"],
+      ["Île","Cocotier"],
+      ["Cascade","Arc-en-ciel"],
+      ["Police","Sirène"],
+      ["Prison","Barreaux"],
+      ["Banque","Coffre"],
+      ["Casino","Jackpot"],
+      ["Bar","Shot"],
+      ["Discothèque","Laser"],
+      ["Cinéma","Projecteur"],
+      ["Stade","Tribune"],
+      ["Restaurant","Addition"],
+      ["Hôtel","Réception"],
+      ["Moine","Silence"],
+      ["DJ","Basse"],
+      ["Influenceur","Ring light"],
+      ["Streamer","Chat Twitch"],
+      ["Photographe","Objectif"],
+      ["Peintre","Toile"],
+      ["Musicien","Accord"],
+      ["Danseur","Spin"],
+      ["Acteur","Casting"],
+      ["Réalisateur","Action"],
+      ["Fusée","Décollage"],
+      ["Sous-marin","Périscope"],
+      ["Avion","Turbulence"],
+      ["Train","Rail"],
+      ["Bus","Arrêt"],
+      ["Vélo","Pédale"],
+      ["Moto","Casque noir"],
+      ["Skate","Kickflip"],
+      ["Trottinette","Frein"],
+      ["Hoverboard","Équilibre"],
+      ["Roi","Couronne"],
+      ["Prince","Château"],
+      ["Reine","Diamant"],
+      ["Soldat","Uniforme"],
+      ["Général","Stratégie"],
+      ["Espion","Lunettes noires"],
+      ["Hacker","Clavier sombre"],
+      ["Scientifique","Laboratoire"],
+      ["Professeur","Bibliothèque"],
+      ["Étudiant","Café"],
+      ["Trump","Hamburger"],
+      ["Trump","Perruque"],
+      ["Macron","Horloge"],
+      ["Poutine","Ours brun"],
+      ["Kim Jong-un","Missile nucléaire"],
+      ["Biden","Escalier roulant"],
+      ["Elon Musk","Tesla"],
+      ["Elon Musk","Mars"],
+      ["Zuckerberg","Métavers"],
+      ["Jeff Bezos","Carton Amazon"],
+      ["Messi","GOAT"],
+      ["Ronaldo","Abdos"],
+      ["Mbappé","Turbine"],
+      ["Haaland","Terminator"],
+      ["Zlatan","Ego géant"],
+      ["Neymar","Plongeon"],
+      ["Tyson","Morsure"],
+      ["LeBron","Dunk"],
+      ["Jordan","Air Jordan"],
+      ["Bolt","Foudre"],
+      ["Naruto","Ramen chaud"],
+      ["Goku","Kamehameha"],
+      ["Saitama","Supermarché"],
+      ["Luffy","Stretch"],
+      ["Pikachu","Tonnerre"],
+      ["Mario","Tuyau"],
+      ["Luigi","Fantôme vert"],
+      ["Link","Bouclier"],
+      ["Kratos","Colère divine"],
+      ["Zelda","Temple ancien"],
+      ["Batman","Batmobile"],
+      ["Superman","Krypton"],
+      ["Spiderman","Toile collante"],
+      ["Iron Man","Réacteur"],
+      ["Thor","Orage"],
+      ["Hulk","Colère verte"],
+      ["Thanos","Pierre infinie"],
+      ["Joker","Rire fou"],
+      ["Deadpool","Blague noire"],
+      ["Wolverine","Adamantium"],
+      ["Chat","Clavier"],
+      ["Chien","Biscuit"],
+      ["Lion","Rugissement"],
+      ["Panda","Bambou géant"],
+      ["Koala","Eucalyptus"],
+      ["Ours","Griffes"],
+      ["Aigle","Montagne"],
+      ["Dauphin","Vague"],
+      ["Requin","Dents"],
+      ["Tigre","Jungle"],
+      ["Pizza","Fromage coulant"],
+      ["Burger","Steak"],
+      ["Sushi","Wasabi"],
+      ["Couscous","Semoule"],
+      ["Tacos","Guacamole"],
+      ["Croissant","Beurre"],
+      ["Baguette","Croûte"],
+      ["Nutella","Pot géant"],
+      ["Kebab","Sauce blanche"],
+      ["Ramen","Baguettes"],
+      ["TikTok","Scroll"],
+      ["Instagram","Influenceur"],
+      ["Twitter","Tempête"],
+      ["YouTube","Miniature"],
+      ["Netflix","Popcorn"],
+      ["Google","Page blanche"],
+      ["Wikipedia","Citation"],
+      ["Reddit","Meme"],
+      ["Discord","Micro"],
+      ["Twitch","Donation"],
+      ["Prof","Craie"],
+      ["Dentiste","Foreuse"],
+      ["Policier","Gyrophare"],
+      ["Médecin","Urgence"],
+      ["Avocat","Costume noir"],
+      ["Chef cuisinier","Couteau japonais"],
+      ["Pilote","Cockpit"],
+      ["Astronaute","Gravité zéro"],
+      ["Pompier","Casque rouge"],
+      ["Plombier","Tuyau cassé"],
+      ["Ferrari","Circuit"],
+      ["Tesla","Autopilot"],
+      ["BMW","Autoroute"],
+      ["Bugatti","Hypercar"],
+      ["Lamborghini","Hurlement"],
+      ["Rolls Royce","Majordome"],
+      ["Yacht","Caviar"],
+      ["Jet privé","Champagne"],
+      ["Trottinette","Trottoir"],
+      ["Taxi","Compteur"],
+      ["Zombie","Apocalypse"],
+      ["Vampire","Crocs"],
+      ["Alien","Crop circle"],
+      ["Robot","Circuit"],
+      ["Pirate","Cache œil"],
+      ["Ninja","Shuriken"],
+      ["Chevalier","Épée rouillée"],
+      ["Magicien","Tour de carte"],
+      ["Dragon","Volcan"],
+      ["Fantôme","Chaîne"],
+      ["Banane","Peau glissante"],
+      ["Patate","Frite"],
+      ["Fromage","Odeur"],
+      ["Lait","Moustache"],
+      ["Chocolat","Fondant"],
+      ["Bonbon","Dentiste"],
+      ["Popcorn","Cinéma"],
+      ["Glace","Cornet"],
+      ["Gaufre","Sucre glace"],
+      ["Crêpe","Nutella"],
+      ["Téléphone","Chargeur"],
+      ["Ordinateur","Clavier"],
+      ["Télévision","Télécommande"],
+      ["Caméra","Flash"],
+      ["Drone","Hélice"],
+      ["Casque","Musique"],
+      ["Manette","Joystick"],
+      ["Console","Gamer"],
+      ["Routeur","WiFi"],
+      ["Satellite","Orbital"],
+      ["Montagne","Neige"],
+      ["Désert","Mirage"],
+      ["Océan","Tempête"],
+      ["Volcan","Lave"],
+      ["Forêt","Brume"],
+      ["Jungle","Liane"],
+      ["Savane","Zèbre"],
+      ["Glacier","Crevasse"],
+      ["Île","Cocotier"],
+      ["Cascade","Arc-en-ciel"],
+      ["Police","Sirène"],
+      ["Prison","Barreaux"],
+      ["Banque","Coffre"],
+      ["Casino","Jackpot"],
+      ["Bar","Shot"],
+      ["Discothèque","Laser"],
+      ["Cinéma","Projecteur"],
+      ["Stade","Tribune"],
+      ["Restaurant","Addition"],
+      ["Hôtel","Réception"],
+      ["Moine","Silence"],
+      ["DJ","Basse"],
+      ["Influenceur","Ring light"],
+      ["Streamer","Chat Twitch"],
+      ["Photographe","Objectif"],
+      ["Peintre","Toile"],
+      ["Musicien","Accord"],
+      ["Danseur","Spin"],
+      ["Acteur","Casting"],
+      ["Réalisateur","Action"],
+      ["Fusée","Décollage"],
+      ["Sous-marin","Périscope"],
+      ["Avion","Turbulence"],
+      ["Train","Rail"],
+      ["Bus","Arrêt"],
+      ["Vélo","Pédale"],
+      ["Moto","Casque noir"],
+      ["Skate","Kickflip"],
+      ["Trottinette","Frein"],
+      ["Hoverboard","Équilibre"],
+      ["Roi","Couronne"],
+      ["Prince","Château"],
+      ["Reine","Diamant"],
+      ["Soldat","Uniforme"],
+      ["Général","Stratégie"],
+      ["Espion","Lunettes noires"],
+      ["Hacker","Clavier sombre"],
+      ["Scientifique","Laboratoire"],
+      ["Professeur","Bibliothèque"],
+      ["Étudiant","Café"],
+    ]
+  },
+
+  absurde: {
+    name: "Absurde",
+    icon: "🤡",
+    adult: false,
+    crazy: true,
+    pairs: [
+      ["Trump","Carotte"],
+      ["Naruto","Croissant"],
+      ["Pizza","Chiropracteur"],
+      ["Lama","Professeur"],
+      ["Burger","Philosophe"],
+      ["Panda","Comptable"],
+      ["Sushi","Astronaute"],
+      ["Licorne","Banquier"],
+      ["Dragon","Dentiste"],
+      ["Clown","Président"],
+      ["Ninja","Bibliothécaire"],
+      ["Viking","Jardinier"],
+      ["Pirate","Pharmacien"],
+      ["Spiderman","Facteur"],
+      ["Batman","Chauffeur Uber"],
+      ["Yoda","Prof de maths"],
+      ["Pikachu","Ampoule"],
+      ["Homer Simpson","Donut"],
+      ["Shrek","Oignon"],
+      ["Garfield","Lasagne"],
+      ["Panda","Bambou"],
+      ["Canard","Détective"],
+      ["Loutre","DJ"],
+      ["Requin","Surfeur"],
+      ["Tortue","Marathon"],
+      ["Escargot","Ferrari"],
+      ["Kangourou","Boxeur"],
+      ["Paresseux","Bureau"],
+      ["Zombie","Café"],
+      ["Fantôme","Drap"],
+      ["Vampire","Dentiste"],
+      ["Momie","Papier toilette"],
+      ["Alien","Touriste"],
+      ["Robot","Psychologue"],
+      ["IA","Philosophe"],
+      ["GPS","Explorateur"],
+      ["TikTok","Danse"],
+      ["Netflix","Canapé"],
+      ["Instagram","Narcissisme"],
+      ["Twitter","Drama"],
+      ["WhatsApp","Rumeur"],
+      ["Smartphone","Addiction"],
+      ["Wifi","Panique"],
+      ["Batterie","Stress"],
+      ["Chargeur","Sauveur"],
+      ["GPS","Perdu"],
+      ["Soleil","Coup de soleil"],
+      ["Neige","Bonhomme"],
+      ["Pluie","Parapluie"],
+      ["Vent","Coiffure"],
+      ["Fromage","Souris"],
+      ["Pain","Boulanger"],
+      ["Café","Insomnie"],
+      ["Thé","Philosophie"],
+      ["Croissant","Paris"],
+      ["Baguette","France"],
+      ["Sushi","Japon"],
+      ["Tacos","Mexique"],
+      ["Pizza","Italie"],
+      ["Burger","Amérique"],
+      ["Panda","Chine"],
+      ["Kangourou","Australie"],
+      ["Chameau","Désert"],
+      ["Pingouin","Antarctique"],
+      ["Requin","Océan"],
+      ["Pirate","Trésor"],
+      ["Chevalier","Épée"],
+      ["Dragon","Feu"],
+      ["Magicien","Baguette magique"],
+      ["Sorcier","Potion"],
+      ["Elfe","Forêt"],
+      ["Orc","Bataille"],
+      ["Troll","Internet"],
+      ["Geek","Ordinateur"],
+      ["Gamer","Manette"],
+      ["Hacker","Clavier"],
+      ["Streamer","Micro"],
+      ["YouTuber","Caméra"],
+      ["Influenceur","Selfie"],
+      ["DJ","Casque"],
+      ["Astronaute","Gravité"],
+      ["Scientifique","Laboratoire"],
+      ["Professeur","Tableau"],
+      ["Élève","Contrôle"],
+      ["Policier","Sirène"],
+      ["Pompier","Eau"],
+      ["Docteur","Stéthoscope"],
+      ["Avocat","Procès"],
+      ["Juge","Marteau"],
+      ["Détective","Loupe"],
+      ["Ninja","Discrétion"],
+      ["Samouraï","Katana"],
+      ["Viking","Hache"],
+      ["Gladiateur","Arène"],
+      ["Cheval","Cowboy"],
+      ["Lasso","Far West"],
+      ["Western","Duel"],
+      ["Saloon","Whisky"],
+      ["Casino","Jackpot"],
+      ["Fortune","Hasard"],
+    ]
+  },
+
+};
+let players = [];
+let selectedPacks = new Set();
+let gameOrder = [];
+let assignments = {};
+let impostorPlayer = null;
+let currentPair = null;
+let currentRevIdx = 0;
+let cardFlipped = false;
+
+// ── Game options ──
+let optMrWhite = false;  // imposteur sans mot
+let optChaos   = false;  // imposteur avec mot totalement différent
+
+function toggleOption(opt) {
+  if (opt === 'mrWhite') {
+    optMrWhite = !optMrWhite;
+    if (optMrWhite) optChaos = false; // mutuellement exclusifs
+  } else {
+    optChaos = !optChaos;
+    if (optChaos) optMrWhite = false;
+  }
+  document.getElementById('toggleMrWhite').classList.toggle('on', optMrWhite);
+  document.getElementById('toggleChaos').classList.toggle('on', optChaos);
+}
+let timerSec = 600;
+let timerOn = false;
+let timerInt = null;
+
+const COLORS = ['#ff5757','#ffd166','#06d6a0','#4cc9f0','#b5179e','#ff9f1c','#4361ee','#2ec4b6','#e71d36','#7b2d8b','#56cfe1','#f77f00'];
+const AVATARS = ['🐶','🦊','🐸','🐼','🦁','🐯','🦄','🐨','🐙','🦋','🐲','🐺'];
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ═══════════════════════════════════════════════
+// PLAYERS
+// ═══════════════════════════════════════════════
+document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
+
+function addPlayer() {
+  const inp = document.getElementById('nameInput');
+  const name = inp.value.trim();
+  if (!name || players.length >= 12) return;
+  if (players.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+    inp.style.borderColor = 'var(--r)';
+    setTimeout(() => inp.style.borderColor = '', 1200);
+    return;
+  }
+  const i = players.length;
+  players.push({ name, color: COLORS[i % COLORS.length], avatar: AVATARS[i % AVATARS.length] });
+  inp.value = '';
+  inp.focus();
+  renderPlayers();
+}
+
+function removePlayer(i) { players.splice(i, 1); renderPlayers(); }
+
+function renderPlayers() {
+  const ul = document.getElementById('playerList');
+  ul.innerHTML = '';
+  players.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'player-item';
+    li.innerHTML = `
+      <div class="player-left">
+        <div class="avatar" style="background:${p.color}22;color:${p.color}">${p.avatar}</div>
+        <span class="player-name">${p.name}</span>
+      </div>
+      <button class="del-btn" onclick="removePlayer(${i})">✕</button>`;
+    ul.appendChild(li);
+  });
+  document.getElementById('btnNext1').disabled = players.length < 3;
+}
+
+// ═══════════════════════════════════════════════
+// PACKS
+// ═══════════════════════════════════════════════
+let adultUnlocked = false;
+
+function renderPackGrid() {
+  const grid = document.getElementById('packGrid');
+  grid.innerHTML = '';
+
+  const entries = Object.entries(PACKS);
+
+  if (entries.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'grid-column:1/-1;background:var(--card2);border:2px dashed rgba(255,255,255,.12);border-radius:16px;padding:22px 16px;text-align:center;color:var(--muted);line-height:1.6';
+    empty.innerHTML = '<div style="font-size:2rem;margin-bottom:8px">🧹</div><div style="font-family:Fredoka One,cursive;color:var(--text)">Aucune catégorie pour l instant</div>';
+    grid.appendChild(empty);
+    document.getElementById('selCount').textContent = '';
+    document.getElementById('btnStart').disabled = true;
+    return;
+  }
+
+  const crazyPacks  = entries.filter(([, p]) => p.crazy);
+  const normalPacks = entries.filter(([, p]) => !p.adult && !p.crazy);
+  const adultPacks  = entries.filter(([, p]) => p.adult);
+
+  // CRAZY first
+  if (crazyPacks.length > 0) {
+    const crazyHeader = document.createElement('div');
+    crazyHeader.style.cssText = 'grid-column:1/-1;margin-bottom:8px';
+    crazyHeader.innerHTML = `
+      <div style="background:linear-gradient(135deg,rgba(255,87,87,.22),rgba(255,87,87,.06));border:2px solid rgba(255,87,87,.5);border-radius:16px;padding:12px 18px;display:flex;align-items:center;gap:12px">
+        <span style="font-size:2rem">🤪</span>
+        <div>
+          <div style="font-family:'Bungee',cursive;font-size:1.05rem;color:var(--r);letter-spacing:2px">MODE CRAZY</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:2px">Célébrités · Persos · Pop culture</div>
+        </div>
+      </div>`;
+    grid.appendChild(crazyHeader);
+    crazyPacks.forEach(([key, pack]) => grid.appendChild(makePackCard(key, pack, false, true)));
+
+    const spacer = document.createElement('div');
+    spacer.style.cssText = 'grid-column:1/-1;height:6px;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:10px';
+    grid.appendChild(spacer);
+  }
+
+  // Normal packs
+  if (normalPacks.length > 0) {
+    const titleNormal = document.createElement('div');
+    titleNormal.style.cssText = 'grid-column:1/-1;font-family:"Fredoka One",cursive;font-size:1rem;color:var(--muted);margin-bottom:4px';
+    titleNormal.textContent = '🎮 Thèmes classiques';
+    grid.appendChild(titleNormal);
+    normalPacks.forEach(([key, pack]) => grid.appendChild(makePackCard(key, pack)));
+  }
+
+  // Adult packs
+  if (adultPacks.length > 0) {
+    const sep = document.createElement('div');
+    sep.style.cssText = 'grid-column:1/-1;margin-top:16px';
+    sep.innerHTML = `
+      <div style="background:linear-gradient(135deg,rgba(255,87,87,.08),rgba(181,23,158,.08));border:2px solid rgba(255,87,87,.2);border-radius:14px;padding:14px 16px;text-align:center">
+        <div style="font-size:1.4rem;margin-bottom:4px">🔞</div>
+        <div style="font-family:'Fredoka One',cursive;font-size:1rem;color:var(--r);margin-bottom:4px">Packs Adultes +18</div>
+        <div style="font-size:.75rem;color:var(--muted);line-height:1.5;margin-bottom:10px">
+          Contenu réservé aux personnes majeures.<br>
+          En activant ces packs, vous confirmez avoir 18 ans ou plus.
+        </div>
+        <button class="btn btn-sm" id="btnUnlock18" onclick="unlock18()"
+          style="background:linear-gradient(135deg,var(--r),var(--p));color:#fff;border:none;padding:9px 20px;border-radius:50px;font-family:'Nunito',sans-serif;font-weight:800;font-size:.82rem;cursor:pointer;width:auto">
+          ✅ J ai +18 ans — Débloquer
+        </button>
+      </div>`;
+    grid.appendChild(sep);
+
+    const adultGrid = document.createElement('div');
+    adultGrid.id = 'adultGrid';
+    adultGrid.style.cssText = 'grid-column:1/-1;display:' + (adultUnlocked ? 'grid' : 'none') + ';grid-template-columns:1fr 1fr;gap:10px;margin-top:10px';
+    adultPacks.forEach(([key, pack]) => adultGrid.appendChild(makePackCard(key, pack, true)));
+    grid.appendChild(adultGrid);
+  }
+
+  updateSelCount();
+}
+
+function makePackCard(key, pack, isAdult=false, isCrazy=false) {
+  const div = document.createElement('div');
+  const isOn = selectedPacks.has(key);
+  div.className = 'pack-card' + (isCrazy ? ' crazy-card' : '') + (isOn ? ' on' : '');
+  div.id = 'pack-' + key;
+  if (isCrazy) {
+    if (!isOn) div.style.cssText = 'border-color:rgba(255,87,87,.55);background:linear-gradient(135deg,rgba(255,87,87,.13),rgba(255,87,87,.04))';
+  } else if (isAdult) {
+    div.style.cssText = 'border-color:rgba(255,87,87,.2)';
+  }
+  div.innerHTML = `<div class="pack-icon">${pack.icon}</div><div class="pack-name">${pack.name}</div><div class="pack-count">${pack.pairs.length} paires</div>`;
+  div.onclick = () => togglePack(key);
+  return div;
+}
+
+function unlock18() {
+  adultUnlocked = true;
+  document.getElementById('btnUnlock18').textContent = '🔓 Débloqué !';
+  document.getElementById('btnUnlock18').disabled = true;
+  document.getElementById('adultGrid').style.display = 'grid';
+}
+
+function togglePack(key) {
+  if (selectedPacks.has(key)) selectedPacks.delete(key);
+  else selectedPacks.add(key);
+  const el = document.getElementById('pack-' + key);
+  const isOn = selectedPacks.has(key);
+  el.classList.toggle('on', isOn);
+  // For crazy cards: clear inline border/bg when selected (CSS handles it), restore when deselected
+  if (el.classList.contains('crazy-card')) {
+    el.style.cssText = isOn ? '' : 'border-color:rgba(255,87,87,.55);background:linear-gradient(135deg,rgba(255,87,87,.13),rgba(255,87,87,.04))';
+  }
+  updateSelCount();
+}
+
+function selectAllPacks() {
+  const allKeys = Object.entries(PACKS)
+    .filter(([,p]) => !p.adult || adultUnlocked)
+    .map(([k]) => k);
+  const allSelected = allKeys.every(k => selectedPacks.has(k));
+  if (allSelected) {
+    allKeys.forEach(k => { selectedPacks.delete(k); document.getElementById('pack-'+k)?.classList.remove('on'); });
+  } else {
+    allKeys.forEach(k => { selectedPacks.add(k); document.getElementById('pack-'+k)?.classList.add('on'); });
+  }
+  updateSelCount();
+}
+
+function updateSelCount() {
+  const n = selectedPacks.size;
+  document.getElementById('selCount').textContent = n > 0 ? `${n} thème${n > 1 ? 's' : ''} sélectionné${n > 1 ? 's' : ''}` : 'Sélectionne au moins 1 thème';
+  document.getElementById('btnStart').disabled = n === 0;
+}
+
+// ═══════════════════════════════════════════════
+// START GAME
+// ═══════════════════════════════════════════════
+// ═══════════════════════════════════════════════
+// CHAOS WORD BANK
+// Paires [mot_civil, mot_chaos] — lien subtil mais totalement différent
+// ═══════════════════════════════════════════════
+const CHAOS_PAIRS = [
+  // Le lien est là mais pas évident
+  ["Glace à la vanille","Nuage"],        // blanc, doux, éphémère
+  ["Soleil","Microonde"],                // chaleur, rayonnement
+  ["Chaussettes","Banane"],              // jaune, glissant
+  ["Girafe","Tour Eiffel"],              // grand, métal/cou
+  ["Bibliothèque","Cimetière"],          // silence, rangement
+  ["Piscine","Désert"],                  // eau vs absence d'eau
+  ["Chocolat","Charbon"],                // noir, fonte, énergie
+  ["Feu d'artifice","Allergie"],         // explosion / nez qui coule
+  ["Président","Dentiste"],              // chaise, inconfort, pouvoir
+  ["Cactus","Grand-père"],               // piquant, lent, résistant
+  ["Requin","Avocat"],                   // prédateur en costume
+  ["Professeur","Télécommande"],         // il change de chaîne aussi
+  ["Lundi","Dentifrice"],                // personne l'aime vraiment
+  ["Football","Grève"],                  // des hommes qui courent
+  ["Champagne","Douche froide"],         // mousse, réveil
+  ["Voiture","Cheval"],                  // chevaux-vapeur
+  ["Musée","Congélateur"],               // conserve des choses vieilles
+  ["Pizza","Horloge"],                   // ronde, en tranches
+  ["Plage","Sablier"],                   // sable et temps
+  ["Bébé","Alarme"],                     // crie la nuit
+  ["Loup","Politicien"],                 // mange les agneaux
+  ["Miroir","Réseau social"],            // se regarder
+  ["Tramway","Crocodile"],               // long, dents, rails
+  ["Pluie","Impôts"],                    // tombe toujours dessus
+  ["Pastèque","Ballon de foot"],         // vert dehors rouge dedans
+  ["Escalier","Vie"],                    // monte et descend
+  ["Café","Lundi matin"],               // difficile à avaler
+  ["Éléphant","Ordinateur"],             // grosse mémoire
+  ["Phare","Célébrité"],                 // lumière, isolé, vu de loin
+  ["Pompier","Saint Nicolas"],           // rouge, hotte/lance
+  ["Chaton","Stage en entreprise"],      // mignon mais pas utile
+  ["Volcan","Repas de famille"],         // sous pression, peut exploser
+  ["Glacier","Thèse de doctorat"],       // avance très lentement
+  ["Trampoline","Bourse"],               // ça monte ça descend
+  ["Détective","Médecin"],               // cherche ce qui ne va pas
+  ["Karaté","Réunion Zoom"],             // des gens qui font semblant
+  ["Parachute","Plan B"],                // utile si tout s'effondre
+  ["Savon","Politique"],                 // glissant, difficile à saisir
+  ["Marteau","Réseaux sociaux"],         // tout ressemble à un clou
+  ["Fantôme","Wi-Fi"],                   // présent ou pas selon l'humeur
+  ["Igloo","Studio étudiant"],           // petit, froid, temporaire
+  ["Grotte","Introvertis"],              // aiment le calme et le noir
+  ["Touriste","Nouveau collègue"],       // perdu, prend des photos
+  ["Téléphone","Laisse pour chien"],     // toujours dans la main
+  ["Aquarium","Openspace"],              // poissons qui nagent en rond
+  ["Arbre de Noël","Réunion de famille"],// décoratif mais pas pratique
+  ["Alarme de voiture","Discours politique"],// crie fort, dit rien
+  ["Dentifrice","Sourire"],              // en tube, utilisé matin et soir
+  ["Glaçon","Ex"],                       // froid, fond avec le temps
+  ["Escargot","SNCF"],                   // arrive quand il veut
+];
+
+function getChaosWord(civilWord) {
+  // Essayer de trouver une paire chaos pour ce mot civil
+  const match = CHAOS_PAIRS.find(p => p[0] === civilWord);
+  if (match) return match[1];
+  // Sinon, paire aléatoire
+  return CHAOS_PAIRS[Math.floor(Math.random() * CHAOS_PAIRS.length)][1];
+}
+
+function startGame() {
+  const allPairs = [...selectedPacks].flatMap(k => PACKS[k]?.pairs || []);
+
+  if (allPairs.length === 0) {
+    alert("Aucune paire disponible. Sélectionne au moins un thème.");
+    return;
+  }
+
+  currentPair = allPairs[Math.floor(Math.random() * allPairs.length)];
+
+  // Shuffle order
+  gameOrder = [...players]; // ordre d'inscription = ordre de distribution
+
+  // Pick random impostor
+  const impIdx = Math.floor(Math.random() * gameOrder.length);
+  impostorPlayer = gameOrder[impIdx];
+  assignments = {};
+
+  gameOrder.forEach((p, i) => {
+    if (i === impIdx) {
+      if (optMrWhite) {
+        assignments[p.name] = '__MR_WHITE__';
+      } else if (optChaos) {
+        assignments[p.name] = getChaosWord(currentPair[0]);
+      } else {
+        assignments[p.name] = currentPair[1];
+      }
+    } else {
+      assignments[p.name] = currentPair[0];
+    }
+  });
+
+  renderOrder();
+  show('s-order');
+}
+
+// ═══════════════════════════════════════════════
+// ORDER
+// ═══════════════════════════════════════════════
+function renderOrder() {
+  const ul = document.getElementById('orderList');
+  ul.innerHTML = '';
+  gameOrder.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = 'order-item';
+    li.innerHTML = `
+      <div class="order-num" style="background:${p.color}22;color:${p.color}">${i + 1}</div>
+      <div class="avatar" style="background:${p.color}22;color:${p.color}">${p.avatar}</div>
+      <span class="player-name">${p.name}</span>`;
+    ul.appendChild(li);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// REVEAL — swipe card
+// ═══════════════════════════════════════════════
+function startReveal() {
+  currentRevIdx = 0;
+  cardFlipped = false;
+  loadRevealCard();
+  show('s-reveal');
+}
+
+function loadRevealCard() {
+  const p = gameOrder[currentRevIdx];
+  const word = assignments[p.name];
+  const isMrWhite = word === '__MR_WHITE__';
+
+  document.getElementById('revProgress').textContent =
+    `Joueur ${currentRevIdx + 1} / ${gameOrder.length}`;
+  document.getElementById('swipeAvatar').textContent = p.avatar;
+  document.getElementById('swipeName').textContent = p.name;
+
+  const back = document.getElementById('swipeBack');
+  const wordEl = document.getElementById('swipeWord');
+  const subEl = document.getElementById('swipeSub');
+
+  if (isMrWhite) {
+    back.classList.add('mr-white');
+    wordEl.className = 'mr-white-title';
+    wordEl.textContent = 'MR WHITE';
+    subEl.innerHTML = '🩸 Tu es Mr White — bluff total !';
+    subEl.style.color = 'rgba(255,255,255,.75)';
+  } else {
+    back.classList.remove('mr-white');
+    wordEl.className = 'swipe-back-word';
+    // Adapt font size to word length
+    const len = word.length;
+    if (len > 18) wordEl.classList.add('verylong');
+    else if (len > 11) wordEl.classList.add('long');
+    wordEl.textContent = word;
+    subEl.innerHTML = '📌 Mémorise bien !';
+    subEl.style.color = '';
+  }
+
+  // Reset card state
+  if (window._resetSwipeCard) window._resetSwipeCard();
+  cardFlipped = false;
+}
+
+function nextReveal() {
+  currentRevIdx++;
+  if (currentRevIdx >= gameOrder.length) {
+    // All words distributed — pick first speaker
+    const first = gameOrder[Math.floor(Math.random() * gameOrder.length)];
+    document.getElementById('fspAvatar').textContent = first.avatar;
+    document.getElementById('fspName').textContent = first.name;
+    show('s-firstspeaker');
+  } else {
+    loadRevealCard();
+  }
+}
+
+// ── Swipe gesture on the card ──
+(function () {
+  const card = document.getElementById('swipeCard');
+  let startY = 0, dragging = false;
+
+  // Exposed reset function so loadRevealCard() can call it
+  window._resetSwipeCard = function() {
+    const front = document.getElementById('swipeFront');
+    front.style.transition = 'none';
+    front.style.transform = 'translateY(0)';
+    // Force reflow so transition re-enables cleanly
+    front.getBoundingClientRect();
+    front.style.transition = 'transform .22s ease';
+    document.getElementById('swipeDownHint').classList.remove('visible');
+    document.getElementById('btnNext').disabled = true;
+    card._revealed = false;
+  };
+
+  function onStart(e) {
+    if (e.target.closest('button')) return;
+    startY = (e.touches ? e.touches[0].clientY : e.clientY);
+    dragging = true;
+    const front = document.getElementById('swipeFront');
+    front.style.transition = 'none';
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    const curY = (e.touches ? e.touches[0].clientY : e.clientY);
+    const dy = curY - startY;
+    const front = document.getElementById('swipeFront');
+    const cardH = card.offsetHeight;
+
+    if (!card._revealed && dy < 0) {
+      // Dragging up — slide front upward, clamped
+      const clamped = Math.max(dy, -cardH);
+      front.style.transform = `translateY(${clamped}px)`;
+    } else if (card._revealed && dy > 0) {
+      // Dragging back down — slide front back, clamped
+      const clamped = Math.min(dy - cardH, 0);
+      front.style.transform = `translateY(${clamped}px)`;
+    }
+    e.preventDefault();
+  }
+
+  function onEnd(e) {
+    if (!dragging) return;
+    dragging = false;
+    const endY = (e.changedTouches ? e.changedTouches[0].clientY : e.clientY);
+    const dy = endY - startY;
+    const front = document.getElementById('swipeFront');
+    const cardH = card.offsetHeight;
+    front.style.transition = 'transform .22s ease';
+
+    if (!card._revealed && dy < -60) {
+      // Reveal: slide front fully off-screen upward
+      front.style.transform = `translateY(-${cardH}px)`;
+      document.getElementById('swipeDownHint').classList.add('visible');
+      card._revealed = true;
+      document.getElementById('btnNext').disabled = false;
+    } else if (card._revealed && dy > 60) {
+      // Hide: slide front back to cover
+      front.style.transform = 'translateY(0)';
+      document.getElementById('swipeDownHint').classList.remove('visible');
+      card._revealed = false;
+      document.getElementById('btnNext').disabled = true;
+    } else {
+      // Snap back to current state
+      front.style.transform = card._revealed ? `translateY(-${cardH}px)` : 'translateY(0)';
+    }
+  }
+
+  card.addEventListener('touchstart', onStart, { passive: true });
+  card.addEventListener('touchmove', onMove, { passive: false });
+  card.addEventListener('touchend', onEnd);
+  card.addEventListener('mousedown', onStart);
+  window.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onEnd);
+
+  // Click to reveal/hide on desktop
+  card.addEventListener('click', (e) => {
+    if (e.target.closest('button')) return;
+    const front = document.getElementById('swipeFront');
+    const cardH = card.offsetHeight;
+    front.style.transition = 'transform .22s ease';
+    if (!card._revealed) {
+      front.style.transform = `translateY(-${cardH}px)`;
+      document.getElementById('swipeDownHint').classList.add('visible');
+      card._revealed = true;
+      document.getElementById('btnNext').disabled = false;
+    } else {
+      front.style.transform = 'translateY(0)';
+      document.getElementById('swipeDownHint').classList.remove('visible');
+      card._revealed = false;
+      document.getElementById('btnNext').disabled = true;
+    }
+  });
+
+  // Init
+  card._revealed = false;
+})();
+
+// ═══════════════════════════════════════════════
+// TIMER
+// ═══════════════════════════════════════════════
+const TIMER_TOTAL = 600; // 10 minutes
+const circumference = 2 * Math.PI * 92; // r=92
+
+function startTimerScreen() {
+  timerSec = TIMER_TOTAL;
+  timerOn = true;
+  clearInterval(timerInt);
+  const arc = document.getElementById('tArc');
+  arc.style.strokeDasharray = circumference;
+  updateTimerDisplay();
+  timerInt = setInterval(tickTimer, 1000);
+  show('s-timer');
+}
+
+function tickTimer() {
+  if (!timerOn) return;
+  timerSec--;
+  updateTimerDisplay();
+  if (timerSec <= 0) {
+    clearInterval(timerInt);
+    timerOn = false;
+    document.getElementById('tLabel').textContent = "Temps écoulé !";
+    document.getElementById('btnPause').disabled = true;
+  }
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(timerSec / 60);
+  const s = timerSec % 60;
+  document.getElementById('tDisplay').textContent =
+    `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const arc = document.getElementById('tArc');
+  const offset = circumference * (1 - timerSec / TIMER_TOTAL);
+  arc.style.strokeDashoffset = offset;
+}
+
+function togglePause() {
+  timerOn = !timerOn;
+  const btn = document.getElementById('btnPause');
+  if (timerOn) {
+    btn.textContent = '⏸ Pause';
+    document.getElementById('tLabel').textContent = 'En cours…';
+    timerInt = setInterval(tickTimer, 1000);
+  } else {
+    clearInterval(timerInt);
+    btn.textContent = '▶️ Reprendre';
+    document.getElementById('tLabel').textContent = 'En pause';
+  }
+}
+
+function endTimer() {
+  clearInterval(timerInt);
+  timerOn = false;
+  showAnswer();
+}
+
+// ═══════════════════════════════════════════════
+// ANSWER / REVEAL
+// ═══════════════════════════════════════════════
+function showAnswer() {
+  document.getElementById('ansCivil').textContent = currentPair[0];
+  document.getElementById('ansName').textContent = impostorPlayer.name;
+
+  const impWord = assignments[impostorPlayer.name];
+  const badgeEl = document.getElementById('ansModeBadge');
+
+  if (impWord === '__MR_WHITE__') {
+    document.getElementById('ansImpostor').textContent = '— aucun mot —';
+    badgeEl.innerHTML = '<div class="mr-white-badge">🩸 Mode Mr White</div>';
+  } else if (optChaos) {
+    document.getElementById('ansImpostor').textContent = impWord;
+    badgeEl.innerHTML = '<div class="chaos-badge">🌀 Mode Chaos</div>';
+  } else {
+    document.getElementById('ansImpostor').textContent = impWord;
+    badgeEl.innerHTML = '';
+  }
+
+  launchConfetti();
+  show('s-answer');
+}
+
+// ═══════════════════════════════════════════════
+// REPLAY
+// ═══════════════════════════════════════════════
+function replay() {
+  selectedPacks = new Set();
+  gameOrder = [];
+  assignments = {};
+  impostorPlayer = null;
+  currentPair = null;
+  currentRevIdx = 0;
+  cardFlipped = false;
+  clearInterval(timerInt);
+  timerOn = false;
+  renderPackGrid();
+  show('s-packs');
+}
+
+// ═══════════════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════════════
+function launchConfetti() {
+  const wrap = document.getElementById('confettiWrap');
+  wrap.innerHTML = '';
+  const emojis = ['🎉','🎊','🕵️','🌟','✨','🎭','🔥','💥'];
+  for (let i = 0; i < 28; i++) {
+    const el = document.createElement('div');
+    el.className = 'conf';
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.animationDuration = (1.4 + Math.random() * 1.8) + 's';
+    el.style.animationDelay = (Math.random() * 0.8) + 's';
+    el.style.fontSize = (1.2 + Math.random() * 1.2) + 'rem';
+    wrap.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+
+// ═══════════════════════════════════════════════
+// PITCHIT// ═══════════════════════════════════════════════
+// PITCHIT — BASE DE MOTS
+// ═══════════════════════════════════════════════
+const PITCHIT_WORDS = {
+  facile: [
+    "Chat","Chien","Lion","Tigre","Éléphant","Girafe","Singe","Lapin","Cheval","Vache",
+    "Cochon","Mouton","Poule","Canard","Aigle","Requin","Dauphin","Baleine","Grenouille","Serpent",
+    "Ours","Loup","Renard","Zèbre","Perroquet","Pingouin","Crocodile","Panda","Koala","Flamant",
+    "Pizza","Burger","Sushi","Chocolat","Glace","Gâteau","Crêpe","Frite","Fromage","Pain",
+    "Pomme","Banane","Fraise","Tomate","Carotte","Poulet","Saumon","Oeuf","Café","Jus d'orange",
+    "Nutella","Bonbon","Chips","Popcorn","Croissant","Pâtes","Riz","Soupe","Yaourt","Miel",
+    "Téléphone","Voiture","Avion","Maison","Lit","Table","Chaise","Livre","Stylo","Lunettes",
+    "Montre","Sac","Chaussures","Chapeau","Parapluie","Clé","Porte","Fenêtre","Miroir","Brosse",
+    "Vélo","Ballon","Piscine","Télévision","Ordinateur","Casque","Guitare","Tambour","Piano","Caméra",
+    "Soleil","Lune","Étoile","Nuage","Pluie","Neige","Arc-en-ciel","Mer","Montagne","Forêt",
+    "Fleur","Arbre","Herbe","Feuille","Rivière","Désert","Île","Volcan","Cascade","Plage",
+    "Docteur","Pompier","Policier","Cuisinier","Pilote","Astronaute","Professeur","Dentiste","Acteur","Chanteur",
+    "Football","Tennis","Natation","Danse","Cinéma","Musique","Voyage","Lecture","Dessin","Cuisine",
+    "Amour","Joie","Peur","Colère","Surprise","Tristesse","Rire","Pleurs","Sourire","Câlin",
+    "Hôpital","École","Restaurant","Hôtel","Marché","Stade","Musée","Aéroport","Plage","Parc",
+    "Bébé","Grand-mère","Frère","Ami","Mariage","Anniversaire","Cadeau","Fête","Vacances","Noël",
+    "Chaud","Froid","Grand","Petit","Rapide","Lent","Fort","Doux","Lourd","Léger",
+    "Rouge","Bleu","Vert","Jaune","Noir","Blanc","Rose","Orange","Violet","Gris",
+    "Matin","Soir","Nuit","Hiver","Été","Printemps","Automne","Hier","Demain","Maintenant",
+    "Boire","Manger","Dormir","Courir","Sauter","Nager","Voler","Chanter","Danser","Rire",
+  ],
+  moyen: [
+    "Ronaldo","Messi","Batman","Spider-Man","Harry Potter","Joker","Sherlock Holmes","James Bond","Dracula","Frankenstein",
+    "Mickey Mouse","Shrek","Elsa","Superman","Pikachu","Mario","Sonic","Gandalf","Hermione","Dark Vador",
+    "Beyoncé","Eminem","Bob Marley","Freddie Mercury","Michael Jackson","Lady Gaga","Elvis","Madonna","Rihanna","Drake",
+    "Tour Eiffel","Colisée","Pyramides","Mur de Chine","Machu Picchu","Taj Mahal","Big Ben","Statue de la Liberté","Acropole","Sagrada Familia",
+    "Las Vegas","Venise","Dubaï","Tokyo","Bali","Maldives","Islande","Maroc","Cuba","Amazonie",
+    "Minecraft","Fortnite","Pokémon","Netflix","TikTok","Instagram","WhatsApp","Bitcoin","ChatGPT","Google",
+    "Marathon","Triathlon","Snowboard","Kitesurf","Escalade","Parachutisme","Boxe","Escrime","Polo","Curling",
+    "Napoléon","Cléopâtre","Jules César","Christophe Colomb","Jeanne d'Arc","Louis XIV","Einstein","Gandhi","Mandela","Marie Curie",
+    "Ramen","Tacos","Paella","Curry","Fondue","Raclette","Kebab","Saumon fumé","Foie gras","Truffe",
+    "Mojito","Champagne","Vodka","Tequila","Whisky","Prosecco","Kombucha","Matcha","Bubble tea","Smoothie",
+    "Microscope","Satellite","Sous-marin","Hélicoptère","Locomotive","Imprimante","Radar","Drone","Télescope","Fusée",
+    "Procrastination","Nostalgie","Jalousie","Fierté","Frustration","Anxiété","Euphorie","Mélancolie","Espoir","Empathie",
+    "Concert","Festival","Vinyle","Beatbox","Rap","Jazz","Opéra","Reggae","Techno","Slam",
+    "Oscar","Remake","Blockbuster","Documentaire","Spoiler","Bande-son","Scénario","Casting","Bande-annonce","Cliffhanger",
+    "Narval","Axolotl","Okapi","Tapir","Pangolin","Tatou","Lemur","Capybara","Ornithorynque","Wombat",
+    "Embouteillage","Grève","Impôts","Loyer","Assurance","Retraite","Diplôme","Abonnement","Amende","Facture",
+    "Barbecue","Brunch","Apéro","Buffet","Fast food","Street food","Food truck","Dégustation","Raclette","Pierrade",
+    "Selfie","Mème","Viral","Influenceur","Streamer","Podcast","Vlog","Story","Reel","Live",
+    "Randonnée","Camping","Road trip","Backpacking","Croisière","Safari","Trek","Surf","Plongée","Voile",
+    "Black Friday","Soldes","E-commerce","Livraison","Abonnement","Cashback","Promo","Code promo","Dropshipping","Marketplace",
+  ],
+  hard: [
+    "Procrastination","Ambivalence","Résilience","Paradoxe","Inertie","Entropie","Nihilisme","Stoïcisme","Existentialisme","Catharsis",
+    "Cognitif","Subconscient","Intuition","Déjà-vu","Synesthésie","Épiphanie","Dialectique","Dogme","Paradigme","Sophisme",
+    "Antimatière","Quasar","Quarks","Photosynthèse","Mitose","Chromosome","Enzyme","Neurone","Synapse","Cortex",
+    "Trou noir","Relativité","Quantique","Fission","Fusion nucléaire","Électromagnétisme","Thermodynamique","Osmose","Catalyse","Allèle",
+    "Utopie","Anarchie","Oligarchie","Théocratie","Méritocratie","Populisme","Démagogie","Plébiscite","Impérialisme","Colonialisme",
+    "Machiavélisme","Épicurisme","Cynisme","Pragmatisme","Scepticisme","Rationalisme","Empirisme","Phénoménologie","Sophisme","Déterminisme",
+    "Impressionnisme","Surréalisme","Dadaïsme","Cubisme","Baroque","Renaissance","Art nouveau","Minimalisme","Expressionnisme","Futurisme",
+    "Métaphore","Oxymore","Palindrome","Anagramme","Allégorie","Ironie","Sarcasme","Euphémisme","Hyperbole","Synecdoque",
+    "Appendicite","Méningite","Septicémie","Anesthésie","Dialyse","Chimiothérapie","Prothèse","Greffe","Endoscopie","Biopsie",
+    "Schizophrénie","Bipolarité","Alzheimer","Épilepsie","Narcolepsie","Anorexie","Hypocondrie","Dyslexie","Autisme","Sociopathie",
+    "Stagflation","Récession","Déficit","Spéculation","Oligopole","Monopole","Subvention","Dividende","Dévaluation","Quantitative easing",
+    "Amuse-bouche","Brunoise","Julienne","Beurre noisette","Émulsion","Confit","Tartare","Carpaccio","Sommelier","Millésime",
+    "Atoll","Fjord","Isthme","Méandre","Tectonique","Lithosphère","Mangrove","Toundra","Steppe","Pampa",
+    "Jurisprudence","Plaidoyer","Inculpé","Réquisitoire","Habeas corpus","Amnistie","Extradition","Contumace","Prescription","Juriste",
+    "Sisyphe","Narcisse","Prométhée","Méduse","Minotaure","Chimère","Phénix","Cerbère","Pégase","Hydre",
+    "Blockchain","Algorithme","Cryptographie","Machine learning","Big data","Cybersécurité","Latence","Compression","Débogage","Serveur",
+    "Contrepoint","Harmonie","Arpège","Dissonance","Polyphonie","Cadence","Modulation","Syncope","Crescendo","Leitmotiv",
+    "Hégémonie","Suzeraineté","Vassalité","Oligarchie","Ploutocratie","Technocratie","Kakistocratie","Kleptocracie","Gérontocratie","Patriarcat",
+    "Sténographie","Paléontologie","Épistémologie","Anthropologie","Ethnographie","Numismatique","Paléographie","Héraldique","Musicologie","Lexicographie",
+    "Bioluminescence","Phototropisme","Parthenogenèse","Endosymbiose","Apoptose","Méiose","Chromatographie","Électrophorèse","Spectrométrie","Écholocalisation",
+  ],
+};
+
+let pitchit = {
+  playerName: '', totalSec: 60, difficulty: 'facile',
+  words: [], currentIdx: 0, found: [], skipped: [],
+  timer: null, timeLeft: 60, running: false,
+};
+
+function selectPitchitTime(btn) {
+  document.querySelectorAll('.duel-time-btn[data-psec]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  pitchit.totalSec = parseInt(btn.dataset.psec);
+}
+
+function selectPitchitDiff(btn) {
+  document.querySelectorAll('.duel-time-btn[data-pdiff]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  pitchit.difficulty = btn.dataset.pdiff;
+}
+
+function launchPitchit() {
+  const name = document.getElementById('pitchitName').value.trim();
+  if (!name) { alert('Entre un prénom !'); return; }
+  pitchit.playerName = name;
+  pitchit.found = []; pitchit.skipped = [];
+  pitchit.currentIdx = 0; pitchit.timeLeft = pitchit.totalSec;
+  pitchit.words = [...PITCHIT_WORDS[pitchit.difficulty]].sort(() => Math.random() - 0.5);
+
+  document.getElementById('pitchitCountdownName').textContent = name + ', prépare-toi !';
+  show('s-pitchit-countdown');
+  let c = 3;
+  document.getElementById('pitchitCountdownNum').textContent = c;
+  const ci = setInterval(() => {
+    c--;
+    if (c <= 0) { clearInterval(ci); beginPitchit(); }
+    else document.getElementById('pitchitCountdownNum').textContent = c;
+  }, 900);
+}
+
+function beginPitchit() {
+  document.getElementById('pitchitPlayerLabel').textContent = pitchit.playerName;
+  document.getElementById('pitchitFound').textContent  = '0';
+  document.getElementById('pitchitSkipped').textContent = '0';
+  pitchit.running = true;
+  loadPitchitWord();
+  updatePitchitTimer();
+  show('s-pitchit-game');
+  pitchit.timer = setInterval(() => {
+    pitchit.timeLeft--;
+    updatePitchitTimer();
+    if (pitchit.timeLeft <= 0) endPitchit();
+  }, 1000);
+}
+
+function loadPitchitWord() {
+  if (pitchit.currentIdx >= pitchit.words.length) { endPitchit(); return; }
+  const word = pitchit.words[pitchit.currentIdx];
+  const el = document.getElementById('pitchitWord');
+  el.textContent = word;
+  el.style.fontSize = word.length > 16 ? '1.8rem' : word.length > 10 ? '2.2rem' : '2.6rem';
+  const diff = { facile:'😊 Facile', moyen:'🔥 Moyen', hard:'💀 Hard' };
+  document.getElementById('pitchitDiffBadge').textContent = diff[pitchit.difficulty];
+  const card = document.getElementById('pitchitWordCard');
+  card.style.transition = 'transform .15s';
+  card.style.transform = 'scale(1.04)';
+  setTimeout(() => { card.style.transform = 'scale(1)'; }, 180);
+}
+
+function updatePitchitTimer() {
+  const el  = document.getElementById('pitchitTimerNum');
+  const bar = document.getElementById('pitchitTimerBar');
+  el.textContent = pitchit.timeLeft;
+  const pct = pitchit.timeLeft / pitchit.totalSec * 100;
+  bar.style.width = pct + '%';
+  if (pct > 50) {
+    el.style.color = 'var(--o)';
+    bar.style.background = 'linear-gradient(90deg,var(--o),var(--y))';
+  } else if (pct > 20) {
+    el.style.color = 'var(--y)';
+    bar.style.background = 'linear-gradient(90deg,var(--r),var(--o))';
+  } else {
+    el.style.color = 'var(--r)';
+    bar.style.background = 'var(--r)';
+  }
+}
+
+function pitchitValidate() {
+  if (!pitchit.running) return;
+  pitchit.found.push(pitchit.words[pitchit.currentIdx]);
+  document.getElementById('pitchitFound').textContent = pitchit.found.length;
+  const card = document.getElementById('pitchitWordCard');
+  card.style.background = 'linear-gradient(135deg,rgba(6,214,160,.4),rgba(6,214,160,.1))';
+  card.style.borderColor = 'rgba(6,214,160,.8)';
+  setTimeout(() => { card.style.background = ''; card.style.borderColor = ''; }, 220);
+  pitchit.currentIdx++;
+  loadPitchitWord();
+}
+
+function pitchitSkip() {
+  if (!pitchit.running) return;
+  pitchit.skipped.push(pitchit.words[pitchit.currentIdx]);
+  document.getElementById('pitchitSkipped').textContent = pitchit.skipped.length;
+  const card = document.getElementById('pitchitWordCard');
+  card.style.background = 'linear-gradient(135deg,rgba(255,87,87,.3),rgba(255,87,87,.05))';
+  card.style.borderColor = 'rgba(255,87,87,.6)';
+  setTimeout(() => { card.style.background = ''; card.style.borderColor = ''; }, 220);
+  pitchit.currentIdx++;
+  loadPitchitWord();
+}
+
+function endPitchit() {
+  clearInterval(pitchit.timer);
+  pitchit.running = false;
+  const n = pitchit.found.length;
+  document.getElementById('pitchitResultEmoji').textContent =
+    n === 0 ? '😅' : n < 5 ? '👍' : n < 10 ? '🔥' : n < 15 ? '⚡' : '🏆';
+  document.getElementById('pitchitResultScore').textContent =
+    n + ' mot' + (n > 1 ? 's' : '') + ' trouvé' + (n > 1 ? 's' : '') + ' !';
+  document.getElementById('pitchitResultSub').textContent =
+    pitchit.skipped.length + ' passé' + (pitchit.skipped.length > 1 ? 's' : '') +
+    ' · ' + pitchit.totalSec + 's · ' + pitchit.difficulty;
+
+  const fEl = document.getElementById('pitchitFoundList');
+  fEl.innerHTML = pitchit.found.length
+    ? `<div style="font-size:.72rem;color:var(--g);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">✅ Trouvés (${pitchit.found.length})</div>` +
+      pitchit.found.map(w => `<span style="display:inline-block;background:rgba(6,214,160,.12);border:1px solid rgba(6,214,160,.3);color:var(--g);border-radius:20px;padding:4px 12px;margin:3px;font-size:.82rem">${w}</span>`).join('')
+    : '';
+
+  const sEl = document.getElementById('pitchitSkippedList');
+  sEl.innerHTML = pitchit.skipped.length
+    ? `<div style="font-size:.72rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;margin-top:12px">⏭ Passés (${pitchit.skipped.length})</div>` +
+      pitchit.skipped.map(w => `<span style="display:inline-block;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:var(--muted);border-radius:20px;padding:4px 12px;margin:3px;font-size:.82rem">${w}</span>`).join('')
+    : '';
+
+  launchConfetti();
+  show('s-pitchit-result');
+}
+
+function replayPitchit() { show('s-pitchit-setup'); }
+
+// ═══════════════════════════════════════════════
+// SPY MODE
+// ═══════════════════════════════════════════════
+
+const SPY_LOCATIONS = {
+  city: [
+    "Aéroport","Hôpital","École","Casino","Restaurant","Commissariat","Supermarché","Cinéma",
+    "Salle de sport","Bibliothèque","Stade","Tribunal","Université","Église","Mosquée","Temple",
+    "Boîte de nuit","Musée","Aquarium","Boulangerie","Salon de coiffure","Garage","Chantier",
+    "Galerie d'art","Centre commercial","Spa","Piscine","Patinoire","Château","Gare","Hôtel",
+    "Métro","Parking","Parc d'attractions","Zoo","Jardin public","Mairie","Ambassade","Prison",
+    "Caserne de pompiers","Bureau de poste","Banque","Pharmacie","Marché","Salle de concert","Théâtre",
+    "Bowling","Laser Game","Bar","Cybercafé","Crèche","Lycée","Collège","Cabinet dentaire",
+    "Salle d'opération","Studio TV","Studio radio","Salle de mariage","Salon funèbre",
+    "Camion food truck","Kebab","Pizzeria","Glacier","Animalerie","Parking souterrain",
+  ],
+  travel: [
+    "Plage","Désert","Jungle","Montagne","Île tropicale","Volcan","Phare","Cabane en montagne",
+    "Observatoire","Station spatiale","Sous-marin","Navire cargo","Bateau de pêche","Navire pirate",
+    "Plateforme pétrolière","Paquebot de croisière","Base militaire","Bunker militaire","Site de lancement de fusée",
+    "Réserve naturelle","Camping","Safari","Grotte","Falaise","Mangrove","Banquise","Savane",
+    "Cirque","Ferme","Ranch","Vignoble","Port de pêche","Marina","Station de ski","Station balnéaire",
+    "Village médiéval","Forêt tropicale","Toundra","Delta du Nil","Catacombes","Ruines antiques",
+    "Monastère","Refuge d'altitude","Tour de guet","Bord de lac","Marécage","Bambouseraie",
+  ],
+  weird: [
+    "Vaisseau spatial","Base secrète","Laboratoire secret","Bunker apocalyptique","Quartier général de super-héros",
+    "Repaire de pirates","Château hanté","Zone 51","Ville fantôme","Fond de l'océan",
+    "Station lunaire","Base antarctique","Arène de gladiateurs","Tour de Babel","Atlantide",
+    "Maison des miroirs","Labyrinthe","Portail dimensionnel","Bibliothèque interdite","Temple maudit",
+    "Île aux singes","Cirque de l'horreur","Manoir mystérieux","Grotte aux cristaux","Prison flottante",
+    "Hélicoptère en plein vol","Taxi au Caire","Sous-marin nucléaire","Salle des coffres",
+    "Centre de contrôle de mission","Réseau de tunnels secrets","Quartier général de la mafia",
+    "Station de recherche arctique","Village perdu en Amazonie","Palais impérial","Salle de torture médiévale",
+  ],
+  world: [
+    "Aéroport","Avion","Tour de contrôle aéroport","Gare","Métro","Bus","Taxi",
+    "Hélicoptère","Vaisseau spatial","Paquebot de croisière","Cargo maritime","Bateau de pêche","Sous-marin",
+    "Parking couvert","Autoroute","Pont","Station-service","Lavage auto","Garage automobile",
+    "Commissariat de police","Salle d'interrogatoire","Prison","Salle d'audience","Base militaire",
+    "Bunker militaire","Poste frontière","Ambassade","Hôpital","Salle des urgences",
+    "Bloc opératoire","Cabinet dentaire","Pharmacie","Laboratoire","École","Maternelle",
+    "Lycée","Université","Bibliothèque","Salle de classe","Salle d'examen","Restaurant",
+    "Restaurant fast food","Pizzeria","Restaurant de sushis","Café","Coffee shop",
+    "Boulangerie","Glacier","Camion food truck","Supermarché","Centre commercial",
+    "Magasin de vêtements","Bijouterie","Animalerie","Magasin d'électronique","Salon de coiffure homme",
+    "Salon de coiffure femme","Spa","Salle de sport","Piscine","Patinoire","Bowling","Salle d'arcade",
+    "Arène de laser game","Parc d'attractions","Cirque","Zoo","Aquarium","Musée",
+    "Galerie d'art","Cinéma","Salle de concert","Stade","Stade de football",
+    "Salle de basket","Court de tennis","Terrain de golf","Plage","Île","Désert",
+    "Jungle","Forêt","Chalet de montagne","Station de ski","Terrain de camping","Volcan",
+    "Phare","Observatoire","Parc éolien","Centrale solaire","Usine","Chantier de construction",
+    "Ferme","Grange","Serre","Entrepôt","Bureau","Salle de réunion d'entreprise",
+    "Plateau de journal télévisé","Station de radio","Studio de télévision","Plateau de tournage","Hôtel","Hôtel de luxe",
+    "Auberge de jeunesse","Salle de mariage","Salon funèbre","Boîte de nuit","Casino","Bar",
+    "Salon de chicha","Cybercafé","Gaming café","Souk","Hammam traditionnel",
+    "Riad marocain","Restaurant de tajine","Restaurant de couscous","Café à la menthe",
+    "Médina","Kasbah","Magasin de tapis","Marché aux olives","Médina de Marrakech","Jemaa el-Fnaa",
+    "Chefchaouen la Ville Bleue","Médina de Fès","Ruines de Volubilis","Studios de cinéma d'Ouarzazate",
+    "Aït Ben Haddou","Camp dans le Sahara","Dunes de Merzouga","Lagune de Dakhla",
+    "Corniche de Casablanca","Mosquée Hassan II","Médina de Rabat","Kasbah des Oudayas",
+    "Plage d'Agadir","Port de Tanger","Médina de Tétouan","Médina de Meknès","Port d'Essaouira",
+    "Forteresse d'El Jadida","Atlas","Village du Haut Atlas","Coopérative d'huile d'argan",
+    "Oasis aux palmiers dattiers","Tente de mariage marocain","Terrasse de café marocain","Stand de tajine de rue",
+    "Stade de football marocain","Table d'iftar du Ramadan","Tente de fête de l'Aïd",
+    "Tramway de Casablanca","Tramway de Rabat","Grand taxi","Petit taxi","Hammam marocain",
+    "Ruelle de souk traditionnel","Marché aux épices marocain","Magasin d'huile d'olive","Boulangerie marocaine",
+    "Magasin de halwa","Plage de surf Taghazout","Plage venteuse d'Essaouira","Sentier de randonnée dans l'Atlas",
+    "Camp de chameaux dans le désert","Village berbère",
+  ],
+  rabat: [
+    "Faculté de Médecine Rabat","CHU Ibn Sina","Hôpital Avicenne Rabat",
+    "Hôpital des Spécialités Rabat","Hôpital d'Enfants Rabat","Hôpital Moulay Youssef",
+    "CHU Cheikh Zaid","Université Mohammed V Rabat","ENS Rabat","EMI Rabat",
+    "INPT Rabat","ENSIAS Rabat","Faculté de Droit Agdal","Faculté des Sciences Rabat",
+    "UM6P Rabat Campus","UIR Rabat","Technopolis Rabat","McDonald's Agdal","KFC Agdal",
+    "KFC Hay Riad","Pizza Hut Agdal","Domino's Pizza Rabat","Starbucks Agdal",
+    "Starbucks Hay Riad","Paul Rabat","Venezia Ice Rabat","Oliveri Rabat",
+    "La Comédie Rabat","Le Dhow Rabat","Ty Potes Rabat","Paul Hay Riad",
+    "Mega Mall Rabat","Arribat Center Agdal","Marjane Hay Riad","Marjane Ryad",
+    "Carrefour Market Agdal","Acima Temara","Aswak Assalam Rabat","Decathlon Rabat",
+    "Ikea Zenata","Electroplanet Agdal","Gare Rabat Ville","Gare Rabat Agdal",
+    "Gare TGV Rabat Agdal","Tramway Rabat","Station Tramway Agdal",
+    "Station Tramway Hassan","Station Tramway Hay Riad","Agdal Avenue de France",
+    "Avenue Mohammed V Rabat","Avenue Annakhil Hay Riad","Hay Riad Business District",
+    "Cafés de l'Agdal","Bars de l'Agdal","Villas de Souissi","Villas de Hay Riad","Quartier Hassan",
+    "Quartier Océan","Quartier Yacoub El Mansour","Plage de Temara","Kasbah des Oudayas",
+    "Médina de Rabat","Tour Hassan","Mausolée Mohammed V","Théâtre Mohammed V",
+    "Bibliothèque Nationale Rabat","Parlement du Maroc Rabat","Palais Royal Rabat",
+    "Jardin d'Essais Botaniques Rabat","Forêt Ibn Sina","Plage des Oudayas",
+    "Plage de Rabat","Plage de Temara","Plage Sable d'Or","Plage Harhoura",
+    "Cafés de Harhoura","Stade Prince Moulay Abdellah","Complexe Moulay Abdellah",
+    "Terrain de foot de quartier","Souk de la Médina de Rabat",
+    "Hammam traditionnel de Rabat","Café maure des Oudayas","Café terrasse Agdal",
+    "Salon de chicha Rabat","Snack Shawarma Agdal","Snack Tacos Rabat",
+    "Boulangerie Agdal","Pâtisserie Rabat","Café étudiant Agdal",
+    "Maison d'étudiant Rabat","Résidence universitaire Rabat","Internat médecine Rabat",
+    "Bibliothèque faculté médecine","Salle de garde hôpital","Salle de cathétérisme",
+    "Bloc opératoire Rabat",
+  ],
+};
+
+// Merge for 'all' theme
+SPY_LOCATIONS.all = [
+  ...SPY_LOCATIONS.city,
+  ...SPY_LOCATIONS.travel,
+  ...SPY_LOCATIONS.weird,
+  ...SPY_LOCATIONS.world,
+  ...SPY_LOCATIONS.rabat,
+];
+
+let spy = {
+  players: [],
+  theme: 'all',
+  location: '',
+  spyPlayer: '',
+  currentRevIdx: 0,
+  timerSec: 600,
+  timerInterval: null,
+  timerPaused: false,
+  timeLeft: 600,
+};
+
+// ── Player management ──
+function spyAddPlayer() {
+  const inp = document.getElementById('spyNameInput');
+  const name = inp.value.trim();
+  if (!name || spy.players.includes(name) || spy.players.length >= 12) return;
+  spy.players.push(name);
+  inp.value = '';
+  inp.focus();
+  renderSpyPlayers();
+}
+
+document.getElementById('spyNameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') spyAddPlayer();
+});
+
+function spyRemovePlayer(name) {
+  spy.players = spy.players.filter(p => p !== name);
+  renderSpyPlayers();
+}
+
+function renderSpyPlayers() {
+  const list = document.getElementById('spyPlayerList');
+  const COLORS = ['var(--b)','var(--p)','var(--g)','var(--o)','var(--y)','var(--r)'];
+  list.innerHTML = spy.players.map((p, i) =>
+    `<div style="display:flex;align-items:center;gap:6px;background:var(--card2);border-radius:20px;padding:6px 12px;border:1px solid ${COLORS[i % COLORS.length]}33">
+      <span style="font-size:.85rem;font-weight:700">${p}</span>
+      <button onclick="spyRemovePlayer('${p}')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;padding:0;line-height:1">✕</button>
+    </div>`
+  ).join('');
+  document.getElementById('spyStartBtn').disabled = spy.players.length < 3;
+}
+
+function selectSpyTheme(btn) {
+  document.querySelectorAll('.duel-time-btn[data-spytheme]').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  spy.theme = btn.dataset.spytheme;
+}
+
+// ── Launch ──
+function launchSpy() {
+  if (spy.players.length < 3) return;
+
+  // Pick random location from theme
+  const pool = SPY_LOCATIONS[spy.theme];
+  spy.location = pool[Math.floor(Math.random() * pool.length)];
+
+  // Pick random spy
+  spy.spyPlayer = spy.players[Math.floor(Math.random() * spy.players.length)];
+  spy.currentRevIdx = 0;
+
+  loadSpyRevCard();
+  show('s-spy-reveal');
+}
+
+// ── Reveal phase — reuses exact same swipe mechanic ──
+function loadSpyRevCard() {
+  const name = spy.players[spy.currentRevIdx];
+  const isSpy = name === spy.spyPlayer;
+  const total = spy.players.length;
+
+  document.getElementById('spyRevProgress').textContent =
+    'Joueur ' + (spy.currentRevIdx + 1) + ' / ' + total;
+
+  // Front card
+  document.getElementById('spySwipeAvatar').textContent = '🔵';
+  document.getElementById('spySwipeName').textContent = name;
+
+  // Back card content
+  const back = document.getElementById('spySwipeBack');
+  const wordEl = document.getElementById('spySwipeWord');
+  const subEl  = document.getElementById('spySwipeSub');
+
+  if (isSpy) {
+    back.className = 'swipe-back spy-card';
+    wordEl.className = '';
+    wordEl.style.cssText = 'font-family:"Fredoka One",cursive;font-size:1.4rem;color:#fff;text-align:center;line-height:1.4;padding:0 12px';
+    wordEl.innerHTML = '🕵️<br><span style="font-size:1.8rem;color:var(--b)">TU ES L\'ESPION</span><br><span style="font-size:.9rem;color:rgba(255,255,255,.6)">Essaie de deviner le lieu !</span>';
+    subEl.textContent = '🤫 Ne révèle rien !';
+    subEl.style.color = 'rgba(255,255,255,.6)';
+  } else {
+    back.className = 'swipe-back';
+    wordEl.style.cssText = '';
+    wordEl.className = 'swipe-back-word' + (spy.location.length > 14 ? ' long' : '');
+    wordEl.textContent = spy.location;
+    subEl.textContent = '📍 Mémorise le lieu !';
+    subEl.style.color = '';
+  }
+
+  // Reset swipe
+  document.getElementById('spyRevNextBtn').style.display = 'none';
+  document.getElementById('spyDownHint').classList.remove('visible');
+  if (window._resetSpySwipe) window._resetSpySwipe();
+}
+
+function spyRevNext() {
+  spy.currentRevIdx++;
+  if (spy.currentRevIdx >= spy.players.length) {
+    // All revealed — start discussion timer
+    spy.timeLeft = spy.timerSec;
+    spy.timerPaused = false;
+    updateSpyTimer();
+    document.getElementById('spyBtnPause').textContent = '⏸ Pause';
+    document.getElementById('spyTimerLabel').textContent = 'En cours…';
+    clearInterval(spy.timerInterval);
+    spy.timerInterval = setInterval(() => {
+      if (!spy.timerPaused) {
+        spy.timeLeft--;
+        updateSpyTimer();
+        if (spy.timeLeft <= 0) { clearInterval(spy.timerInterval); spyEndTimer(); }
+      }
+    }, 1000);
+    show('s-spy-timer');
+  } else {
+    loadSpyRevCard();
+  }
+}
+
+// ── Timer ──
+function updateSpyTimer() {
+  const m = Math.floor(spy.timeLeft / 60);
+  const s = spy.timeLeft % 60;
+  document.getElementById('spyTimerDisplay').textContent =
+    m + ':' + String(s).padStart(2, '0');
+  const arc = document.getElementById('spyTimerArc');
+  if (arc) {
+    const circ = 2 * Math.PI * 92;
+    arc.style.strokeDashoffset = circ * (1 - spy.timeLeft / spy.timerSec);
+  }
+}
+
+function spyTogglePause() {
+  spy.timerPaused = !spy.timerPaused;
+  document.getElementById('spyBtnPause').textContent = spy.timerPaused ? '▶ Reprendre' : '⏸ Pause';
+  document.getElementById('spyTimerLabel').textContent = spy.timerPaused ? 'En pause' : 'En cours…';
+}
+
+function spyEndTimer() {
+  clearInterval(spy.timerInterval);
+  // Show vote screen
+  document.getElementById('spyGuessLocation').textContent =
+    'L\'espion peut maintenant murmurer son guess…';
+  show('s-spy-vote');
+}
+
+// ── Vote & result ──
+function spyResult(playersFoundSpy) {
+  clearInterval(spy.timerInterval);
+  document.getElementById('spyRevLocation').textContent = spy.location;
+  document.getElementById('spyRevSpy').textContent = spy.spyPlayer;
+
+  if (playersFoundSpy) {
+    document.getElementById('spyResultEmoji').textContent = '🏆';
+    document.getElementById('spyResultTitle').textContent = 'Les joueurs gagnent !';
+    document.getElementById('spyResultDesc').innerHTML =
+      `L'espion <b>${spy.spyPlayer}</b> a été démasqué !<br>Le lieu était : <b style="color:var(--b)">${spy.location}</b>`;
+  } else {
+    document.getElementById('spyResultEmoji').textContent = '🕵️';
+    document.getElementById('spyResultTitle').textContent = 'L\'espion s\'échappe !';
+    document.getElementById('spyResultDesc').innerHTML =
+      `<b>${spy.spyPlayer}</b> a réussi à bluffer tout le monde !<br>Le lieu était : <b style="color:var(--b)">${spy.location}</b>`;
+  }
+
+  launchConfetti();
+  show('s-spy-result');
+}
+
+function spyReplay() {
+  spy.players = [];
+  renderSpyPlayers();
+  show('s-spy-setup');
+}
+
+// ── Swipe on SPY card (exact clone of main reveal swipe) ──
+(function () {
+  const card = document.getElementById('spySwipeCard');
+  if (!card) return;
+  let startY = 0, dragging = false, revealed = false;
+
+  window._resetSpySwipe = function () {
+    revealed = false;
+    document.getElementById('spySwipeFront').style.transform = '';
+    document.getElementById('spyRevNextBtn').style.display = 'none';
+    document.getElementById('spyDownHint').classList.remove('visible');
+  };
+
+  function onStart(y) { startY = y; dragging = true; }
+  function onMove(y) {
+    if (!dragging) return;
+    const dy = startY - y;
+    if (!revealed && dy > 0) {
+      document.getElementById('spySwipeFront').style.transform =
+        `translateY(${Math.min(-dy, 400)}px)`;
+      if (dy > 80) {
+        revealed = true; dragging = false;
+        document.getElementById('spySwipeFront').style.transform = 'translateY(-110%)';
+        document.getElementById('spyRevNextBtn').style.display = '';
+        document.getElementById('spyDownHint').classList.add('visible');
+      }
+    } else if (revealed && dy < -40) {
+      window._resetSpySwipe(); dragging = false;
+    }
+  }
+  function onEnd() { dragging = false; }
+
+  card.addEventListener('touchstart', e => onStart(e.touches[0].clientY), { passive: true });
+  window.addEventListener('touchmove', e => { if (dragging) onMove(e.touches[0].clientY); }, { passive: true });
+  window.addEventListener('touchend', onEnd);
+  card.addEventListener('mousedown', e => onStart(e.clientY));
+  window.addEventListener('mousemove', e => { if (dragging) onMove(e.clientY); });
+  window.addEventListener('mouseup', onEnd);
+})();
+
+// ═══════════════════════════════════════════════
+// INIT — render packs on page load
+// ═══════════════════════════════════════════════
+renderPackGrid();
+
+</script>
+</body>
+</html>
